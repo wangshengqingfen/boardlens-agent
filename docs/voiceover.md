@@ -54,44 +54,33 @@ if ($env:DASHSCOPE_API_KEY) { "Key 已设置" } else { "Key 未设置" }
 
 ### 2.2 开始录屏
 
+不用再手动开 ffmpeg，直接运行：
+
 ```powershell
-& C:\ffmpeg\bin\ffmpeg.exe -y -loglevel warning -f gdigrab -framerate 30 -i desktop -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -an out\screen-raw.mp4
+python demo.py --record --wait
 ```
 
-开始后：
+它会自动完成：
 
-1. 等 1 秒，按 `Alt+Tab` 切到演示终端。
-2. 按下面的分镜操作，鼠标移动放慢。
-3. 全部演示完后，按 `Alt+Tab` 切回 ffmpeg 窗口。
-4. 按 `q` 停止录制；文件为 `out\screen-raw.mp4`。
+1. 生成 `out/demo-v2`
+2. 依次运行 `scan`、`review`、`diff`、`agent`
+3. 自动开始/停止录屏，输出 `out/screen-raw.mp4`
 
-如果 `q` 不响应，按 `Ctrl+C`，ffmpeg 也会尽量写完文件。
+每一步结束后会停住，显示「按 Enter 继续...」。你讲完当前这一段，再按 Enter 进入下一步；不按就一直停着，方便控制语速。
+
+> 没有设置 `DASHSCOPE_API_KEY` 时，Agent 步骤会自动跳过，前 3 步照常录制。
+>
+> 先不录、只走一遍流程：`python demo.py --wait`。
 
 ### 2.3 分镜操作
 
-按顺序做，不要背台词，台词后期配：
+脚本已经按顺序执行，你只需要在每一步按 Enter，并用鼠标指向对应内容：
 
-1. `Clear-Host`
-2. `python -m boardlens --version`
-3. `python -m boardlens scan tests\fixtures\example`
-4. `python -m boardlens review tests\fixtures\example --format html --out out\report.html`
-5. `start out\report.html`
-6. 浏览器里滚动报告，停在规则表和 BOM
-7. 切回终端，`python examples\make_demo_variant.py`
-8. `python -m boardlens diff tests\fixtures\example out\demo-v2 --format md`
-9. 鼠标指着 `R1` 和 `electrical`
-10. `Remove-Item out\video-trace.jsonl -ErrorAction SilentlyContinue`
-11. 运行 Agent 对比命令：
-
-```powershell
-python -m boardlens agent "对比旧版 tests\fixtures\example 和新版 out\demo-v2，调用 boardlens_diff，说明 R1 改值的影响；给出复现命令。" --project tests\fixtures\example --trace out\video-trace.jsonl
-```
-
-12. 等结果出来，鼠标指着 `[model] ... tools 1 | stop final` 和复现命令
-13. `Get-Item out\video-trace.jsonl | Select-Object Name,Length`
-14. `cmd /c "python -m unittest discover -s tests -t . 2>&1"`
-15. `python examples\run_cases.py`
-16. 切到 GitHub 页面，滚动 README 和提交记录
+1. **scan**：指向 `图页 3 | PCB 1 | 元件 12 | 网络 2` 和 `0 错误`
+2. **review**：打开 `out\report.html`，滚动到规则表和 BOM
+3. **diff**：指向 `R1` 和 `电气 1`
+4. **agent**：等 Qwen 返回，指向 `[model] ... tools 1 | stop final` 和复现命令
+5. **收尾**：切到 GitHub 页面，滚动 README 和提交记录
 
 录完先自己看一遍：
 

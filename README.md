@@ -111,6 +111,43 @@ boardlens --version
 
 ## 5. 快速开始
 
+### 一条命令跑完（推荐）
+
+```powershell
+python demo.py
+```
+
+它会自动生成 `out/demo-v2`，依次运行 `scan`、`review`、`diff`、`agent`，并留下：
+
+- `out/report.html`
+- `out/diff.md`
+- `out/agent-trace.jsonl`
+
+没有设置 `DASHSCOPE_API_KEY` 时，前 3 步照常运行，Agent 步骤自动跳过，不会报错。
+
+录演示视频时用：
+
+```powershell
+python demo.py --record
+```
+
+它会自动开始/停止 ffmpeg，输出 `out/screen-raw.mp4`，不需要另开窗口。想按自己的语速讲，加 `--wait`：
+
+```powershell
+python demo.py --record --wait
+```
+
+每步结束后按 Enter 再继续；不按就一直停在这一步。
+
+其他选项：
+
+```powershell
+python demo.py --no-agent      # 只跑离线步骤
+python demo.py --pause 8       # 每步间隔 8 秒
+```
+
+### 手动分步
+
 仓库自带官方 `.eprj3` 样例，位于 `tests/fixtures/example`。
 
 ```bash
@@ -307,7 +344,9 @@ boardlens/
 │  ├─ agent.md
 │  ├─ rules.md
 │  ├─ demo.md
+│  ├─ voiceover.md
 │  └─ submission.md
+├─ demo.py            # 一键演示 / 自动录屏
 ├─ pyproject.toml
 ├─ LICENSE
 └─ README.md
