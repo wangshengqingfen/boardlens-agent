@@ -30,8 +30,8 @@ VIDEO = ROOT / "out" / "screen-raw.mp4"
 FFMPEG = Path(r"C:\ffmpeg\bin\ffmpeg.exe")
 
 AGENT_QUESTION = (
-    "只根据工具结果体检这个工程；如果没有规则命中，"
-    "就明确说未发现阻断性问题，不要推测"
+    "对比旧版 tests/fixtures/example 和新版 out/demo-v2，"
+    "调用 boardlens_diff，说明 R1 改值的影响；给出复现命令。"
 )
 
 
@@ -189,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
             print("\n=== 4/4 Agent（未配置 Key，跳过） ===", flush=True)
             print("设置 DASHSCOPE_API_KEY 后，去掉 --no-agent 再运行。", flush=True)
         else:
-            print("\n=== 4/4 Agent 体检 ===", flush=True)
+            print("\n=== 4/4 Agent 改版分析 ===", flush=True)
             print('$ python -m boardlens agent "..." --project ... --trace out/agent-trace.jsonl', flush=True)
             _run(
                 "Agent 调用 Qwen",
