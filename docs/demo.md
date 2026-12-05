@@ -21,6 +21,8 @@ $env:BOARDLENS_MODEL = "qwen-plus"
 - 终端字体调到 18–20 号，窗口最大化。
 - 关闭微信、QQ、浏览器里与项目无关的标签页。
 - 不要录到 API Key、GitHub token、密码、个人邮箱。
+- 如果 Key 是用 `setx` 设置的，**已经打开的终端不会自动生效**：重开 PowerShell，或在这个窗口里临时设置一次，然后 `Clear-Host` 再录。
+- 默认麦克风选「麦克风 (Realtek(R) Audio)」，不要选 VoiceMeeter / UU 远程虚拟音频设备，否则录出来可能没声音。
 - 先完整走一遍命令，确认 Agent 能返回结果、`out/` 下能生成报告。
 - 如果 API Key 在录屏里不小心出现，立即作废并重新生成。
 
