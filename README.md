@@ -290,6 +290,8 @@ boardlens/
 
 MIT License，见 [LICENSE](LICENSE)。
 
+`tests/fixtures/example` 是嘉立创EDA 官方格式仓库的示例工程，仅作只读测试 fixture，来源与版权说明见 [NOTICE.md](NOTICE.md)。
+
 ---
 
 如果这个工具对你有帮助，欢迎在赛事页面给 BoardLens 投票，或提 Issue 告诉我你想检查的工程规则。
