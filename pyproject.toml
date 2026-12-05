@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "boardlens"
-version = "0.1.0"
-description = "BoardLens（板鉴）— 嘉立创EDA .eprj3 工程体检与改版影响分析"
+version = "0.2.0"
+description = "BoardLens Agent（板鉴智能体）— 用 Qwen 工具调用审查嘉立创EDA .eprj3 工程"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "BoardLens contributors" }]
-keywords = ["easyeda", "lceda", "eprj3", "eda", "bom", "diff", "mcp"]
+keywords = ["easyeda", "lceda", "eprj3", "eda", "agent", "llm", "qwen", "function-calling", "bom", "diff", "mcp"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",

@@ -1,11 +1,11 @@
-# BoardLens（板鉴）
+# BoardLens Agent（板鉴智能体）
 
-> 把嘉立创EDA `.eprj3` 工程变成可读、可检查、可对比、可被 AI 调用的结构化数据。
+> 先让工具把事实查清楚，再让模型把话说清楚。
 
-**参赛项目**：嘉立创EDA「AI驱动硬件开发工具生态热身赛」· 工具生态赛道  
+**参赛项目**：嘉立创EDA「AI驱动硬件开发工具生态热身赛」· **AI Agent 赛道**
 **话题**：#嘉立创EDA AI生态热身赛
 
-BoardLens 是一个**零第三方依赖**的 Python 工具：直接解析嘉立创EDA专业版的 `.eprj3` 文件夹工程，做工程体检、BOM/网络检查、两版工程对比，并同时提供 CLI、Markdown/HTML/JSON 报告和 MCP stdio server。全程离线，不需要大模型 API Key。
+BoardLens Agent 是一个面向嘉立创EDA专业版 `.eprj3` 工程的**工程审查智能体**。它把“解析工程、跑规则、对比改版”做成确定性工具，再让阿里云百炼的 Qwen 通过 function calling 选择工具、解释结果、排出修复优先级。工具层零第三方依赖、可离线运行；模型层只负责“理解和表达”，不接触文件写入。
 
 ---
 
@@ -14,25 +14,58 @@ BoardLens 是一个**零第三方依赖**的 Python 工具：直接解析嘉立�
 硬件改版评审通常靠人眼对照原理图和 PCB：
 
 - 换了封装，BOM 和钢网要不要重出？
-- 改了上拉电阻值，哪些网络 affected？
+- 改了上拉电阻值，哪些网络受影响？
 - 位号重复、焊盘没连、原理图和 PCB 对不上，能不能在出板前发现？
-- AI 助手想帮忙看工程，却读不懂 EDA 的二进制/私有格式。
+- AI 助手想帮忙看工程，却读不懂 EDA 的私有格式，或者只能“猜”。
 
-BoardLens 的思路是：**先把工程文件解析成稳定的数据模型，再把“体检”和“改版影响”做成可重复运行的规则**。这样人、CI、AI 助手都能用同一份结果。
+BoardLens 的思路是：
+
+1. **先把 `.eprj3` 解析成稳定模型**：图页、PCB、元件、封装、焊盘、网络、BOM。
+2. **把体检和改版影响做成可重复的规则**：15 条稳定编号，输出 Markdown / HTML / JSON。
+3. **把规则包装成 Agent 工具**：Qwen 只负责决定“查什么、怎么解释、先修哪个”，所有数字都来自工具。
+4. **把过程写进 trace**：每一轮模型消息、工具参数、工具结果都可回放，方便评审和复现。
 
 ---
 
-## 2. 功能
+## 2. Agent 是怎么工作的
+
+```text
+用户问题（中文）
+   │
+   ▼
+Qwen（阿里云百炼，OpenAI 兼容接口）
+   │  function calling
+   ├── boardlens_scan    → 工程统计 + 问题清单
+   ├── boardlens_review  → 完整 JSON 体检数据
+   ├── boardlens_diff    → 两版工程影响分析
+   └── boardlens_rules   → 15 条规则的含义
+   │
+   ▼
+确定性工具层（parser / checks / diff / report）
+   │
+   ▼
+中文结论 + 优先修复清单 + 复现命令
+   │
+   ▼
+out/agent-trace.jsonl（完整对话与工具结果）
+```
+
+**边界**：模型不直接读写工程文件，不能编造元件/网络；工具返回什么，它才能说什么。工具层只读，不改工程。
+
+---
+
+## 3. 功能
 
 | 能力 | 命令 | 说明 |
 | --- | --- | --- |
+| 自然语言体检 | `boardlens agent "..."` | Qwen 选择工具并解释；需要 `DASHSCOPE_API_KEY` |
 | 工程体检 | `boardlens scan` | 图页/PCB/元件/网络/BOM 统计 + 主要问题 |
 | 完整体检报告 | `boardlens review` | Markdown / HTML / JSON，可写入文件 |
 | 改版影响分析 | `boardlens diff` | 增删元件、器件/值/封装/贴片面、引脚网络、网络改名 |
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` | 达到条件返回退出码 2 |
-| AI 助手接入 | `boardlens mcp` | MCP stdio server，暴露 scan/review/diff 三个工具 |
+| 其他 AI 客户端接入 | `boardlens mcp` | MCP stdio server，暴露 scan/review/diff 三个工具 |
 
-**规则编号**（稳定，便于在报告和 CI 中引用）：
+### 15 条检查规则
 
 | 编号 | 级别 | 检查 |
 | --- | --- | --- |
@@ -54,9 +87,9 @@ BoardLens 的思路是：**先把工程文件解析成稳定的数据模型，�
 
 ---
 
-## 3. 安装
+## 4. 安装
 
-要求：**Python 3.10+**，不需要安装任何第三方包。
+要求：**Python 3.10+**。工具层不需要第三方包；Agent 只通过标准库 `urllib` 调用模型 HTTP 接口。
 
 ```bash
 git clone <你的仓库地址>
@@ -75,12 +108,12 @@ boardlens --version
 
 ---
 
-## 4. 快速开始
+## 5. 快速开始
 
 仓库自带官方 `.eprj3` 样例，位于 `tests/fixtures/example`。
 
 ```bash
-# 1) 快速体检
+# 1) 快速体检（不需要模型）
 python -m boardlens scan tests/fixtures/example
 
 # 2) 生成 HTML 报告
@@ -110,17 +143,40 @@ BoardLens · 工程体检
 结论: 未发现阻断性问题
 ```
 
+### 运行 Agent
+
+先设置阿里云百炼 API Key（只放环境变量，不要写进仓库）：
+
+```powershell
+$env:DASHSCOPE_API_KEY = "sk-..."
+$env:BOARDLENS_MODEL = "qwen-plus"
+```
+
+然后：
+
+```powershell
+python -m boardlens agent "帮我体检这个工程，先修哪个问题？" --project tests/fixtures/example --trace out/agent-trace.jsonl
+```
+
+也可以问改版：
+
+```powershell
+python -m boardlens agent "对比这两版，哪些改动会影响制造？" --project tests/fixtures/example --trace out/diff-trace.jsonl
+```
+
+> Agent 的模式是“工具先查、模型后说”。如果模型接口不可用，`scan/review/diff/mcp` 仍可完全离线使用。
+
 ### 退出码
 
 | 退出码 | 含义 |
 | --- | --- |
 | 0 | 成功；`review` 未达到 `--fail-on` 条件 |
-| 1 | 路径/格式/解析错误 |
+| 1 | 路径/格式/解析错误，或 Agent 的 Key/模型调用失败 |
 | 2 | `review` 达到 `--fail-on` 条件，或 `diff --fail-on-change` 发现差异 |
 
 ---
 
-## 5. 五个可运行案例
+## 6. 五个可运行案例
 
 ```bash
 python examples/run_cases.py
@@ -150,19 +206,20 @@ python examples/run_cases.py
 
 更多文档：
 
+- [Agent 使用与成本控制](docs/agent.md)：Qwen 开通、调用、trace、预算、验证记录。
 - [规则说明](docs/rules.md)：每条规则查什么、怎么判、为什么会误报。
-- [演示视频脚本](docs/demo.md)：3 分钟录屏分镜和旁白。
+- [演示视频脚本](docs/demo.md)：录屏分镜和旁白。
 - [报名与提交资料](docs/submission.md)：报名页可复制的项目简介、目标验收表、推送步骤。
 
 ---
 
-## 6. 测试
+## 7. 测试
 
 ```bash
 python -m unittest discover -s tests -t . -v
 ```
 
-当前共 **32 个测试**，覆盖：
+当前共 **57 个测试**，覆盖：
 
 - 记录格式解析（`outer||inner|`、空 inner、多文档、索引文件）
 - 官方样例的图页/PCB/元件/网络/BOM 数量与器件合并
@@ -171,12 +228,31 @@ python -m unittest discover -s tests -t . -v
 - 改版 diff：值变化、位号重命名、网络改名、无差异
 - MCP：initialize、tools/list、scan/review 调用、未知工具、stdio 子进程
 - CLI：scan JSON、review 写文件、`--fail-on`、`--fail-on-change`、错误路径
+- Agent：工具选择、非法参数、max_steps、max_tool_calls、token 预算、trace、CLI 错误路径
+- Qwen 客户端：环境变量、请求体、响应解析、HTTP 错误、本地 HTTP mock 端到端
 
-测试不依赖网络、不依赖 EDA 客户端。
+测试不依赖网络、不依赖 EDA 客户端、不需要真实 API Key。
 
 ---
 
-## 7. MCP：让 AI 助手读工程
+## 8. Agent 的成本与安全
+
+| 控制项 | 默认值 | 作用 |
+| --- | --- | --- |
+| 单次回复 `max_tokens` | 1200 | 防止模型长篇输出 |
+| Agent 轮数 `max_steps` | 6 | 防止无限循环 |
+| 工具调用次数 `max_tool_calls` | 12 | 防止反复扫工程 |
+| 总 token 预算 `max_total_tokens` | 200000 | 最后一道闸 |
+| 工具结果截断 | 每类最多 80 条 | 不把整工程塞进上下文 |
+
+- Key 只从 `DASHSCOPE_API_KEY` 读取；trace 不记录 Key。
+- 工具层只读；模型没有写文件工具。
+- 免费额度 + 50 元预算足够完成开发与演示；实际计费以百炼控制台为准。
+- 真实 `qwen-plus` 端到端验证需要用户开通百炼后执行，记录写在 `docs/agent.md`。
+
+---
+
+## 9. MCP：让其他 AI 助手读工程
 
 MCP（Model Context Protocol）server 通过 stdio 提供三个工具：
 
@@ -201,7 +277,7 @@ MCP（Model Context Protocol）server 通过 stdio 提供三个工具：
 
 ---
 
-## 8. 目录结构
+## 10. 目录结构
 
 ```text
 boardlens/
@@ -211,17 +287,23 @@ boardlens/
 │  ├─ checks.py      # BOM / NET / PRJ 规则
 │  ├─ diff.py        # 两版工程对比与影响分类
 │  ├─ report.py      # Markdown / HTML / JSON 报告
+│  ├─ llm.py         # Qwen / OpenAI 兼容 HTTP 客户端（标准库）
+│  ├─ agent.py       # 工具定义、Agent 循环、trace、成本上限
 │  ├─ mcp.py         # MCP stdio server（JSON-RPC 2.0）
-│  └─ cli.py         # scan / review / diff / mcp
+│  └─ cli.py         # scan / review / diff / mcp / agent
 ├─ tests/
 │  ├─ fixtures/example/   # 官方 .eprj3 样例
 │  ├─ helpers.py
 │  ├─ test_core.py
-│  └─ test_integration.py
+│  ├─ test_integration.py
+│  ├─ test_llm.py
+│  ├─ test_agent.py
+│  └─ test_http_client.py
 ├─ examples/
 │  ├─ run_cases.py
 │  └─ make_demo_variant.py
 ├─ docs/
+│  ├─ agent.md
 │  ├─ rules.md
 │  ├─ demo.md
 │  └─ submission.md
@@ -232,70 +314,78 @@ boardlens/
 
 ---
 
-## 9. 设计取舍
+## 11. 设计取舍
 
-1. **零第三方依赖**：只用 Python 标准库，评委和同学 clone 下来就能跑，不需要装 EDA、Node 或模型 SDK。
-2. **直接解析 `.eprj3`**：体检/对比不依赖 GUI 或 CLI；需要 DRC、截图时再调嘉立创EDA CLI 即可。
-3. **原理图封装为空时不误报**：官方样例中原理图 `Footprint` 属性多为 `null`，封装要从 PCB 同位号合并；BoardLens 先合并再检查 BOM004。
-4. **网络连接以 PCB `PAD_NET` 为准**：v0.1 不做完整的原理图导线追踪，避免把“画了线但没生成网络”的情况误判为已连接。
-5. **JSON 不含时间戳**：方便 CI 做稳定 diff；Markdown/HTML 才带生成时间。
-6. **MCP 只读**：当前工具只读取工程，不修改文件，降低 AI 误操作风险。
+1. **确定性工具先行**：模型不直接算 BOM、不猜网络；所有事实来自 parser/checks/diff。
+2. **零第三方依赖**：工具层只用 Python 标准库，评委和同学 clone 下来就能跑；Qwen 调用也用 `urllib`，不需要 SDK。
+3. **直接解析 `.eprj3`**：体检/对比不依赖 GUI 或 CLI；需要 DRC、截图时再调嘉立创EDA CLI 即可。
+4. **原理图封装为空时不误报**：官方样例中原理图 `Footprint` 属性多为 `null`，封装要从 PCB 同位号合并；BoardLens 先合并再检查 BOM004。
+5. **网络连接以 PCB `PAD_NET` 为准**：当前不做完整的原理图导线追踪，避免把“画了线但没生成网络”误判为已连接。
+6. **JSON 不含时间戳**：方便 CI 做稳定 diff；Markdown/HTML 才带生成时间。
+7. **只读工具 + 预算上限**：AI 不能改工程，也不能无限调用；适合让学生/个人开发者放心演示。
 
 ---
 
-## 10. 已知限制
+## 12. 已知限制
 
 - 只支持 `.eprj3` 文件夹工程，不支持旧的 `.eprj` / `.eprj2`。
-- v0.1 是静态检查，不替代 DRC/ERC；不检查线宽、间距、阻抗、叠层等几何规则。
-- 原理图导线没有做完整网络追踪；网络规则主要基于 PCB 的 `PAD_NET`。只有原理图、没有 PCB 的工程，网络类规则会明显减少。
+- 静态检查，不替代 DRC/ERC；不检查线宽、间距、阻抗、叠层等几何规则。
+- 原理图导线没有做完整网络追踪；网络规则主要基于 PCB 的 `PAD_NET`。
 - 多板工程当前按合并后的位号统计，可能误报重复位号（会给出 `PRJ005` 提示）。
 - 设计变体（Variant）、层次图跨页网络、面板文件尚未覆盖。
 - 器件/封装名依赖工程内的 `DEVICE` / `FOOTPRINT` 文档；外部库未解析。
 - BOM 的“值”字段在样例中为空，当前按 `(device, footprint, value)` 分组。
+- 真实 Qwen 调用需要网络与 API Key；离线时只能用工具层。
 
 ---
 
-## 11. 目标验收表
+## 13. 目标验收表
 
 | 目标 | 验收方式 | 状态 |
 | --- | --- | --- |
 | 解析官方 `.eprj3` 样例 | `python -m boardlens scan tests/fixtures/example` 输出 3 图页 / 1 PCB / 12 元件 / 2 网络 | 通过 |
 | 工程体检规则可触发 | 5 个案例覆盖 BOM004、NET001、NET002、diff | 通过（5/5） |
-| 单元/集成测试 | `python -m unittest discover -s tests -t . -v` | 通过（32 个） |
-| CLI 可用 | `scan` / `review` / `diff` / `mcp` 四个子命令 | 通过 |
+| 单元/集成测试 | `python -m unittest discover -s tests -t . -v` | 通过（57 个） |
+| CLI 可用 | `scan` / `review` / `diff` / `mcp` / `agent` 五个子命令 | 通过（agent 用 mock 模型测试） |
 | 报告格式 | Markdown / HTML / JSON 三种输出 | 通过 |
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` 返回 2 | 通过 |
 | MCP 接入 | initialize / tools/list / tools/call + stdio 子进程测试 | 通过 |
+| Qwen HTTP 协议 | 本地 OpenAI 兼容 mock：请求体、鉴权、工具调用、HTTP 错误 | 通过 |
+| 真实 `qwen-plus` 调用 | 需要 `DASHSCOPE_API_KEY`；记录模型、token、trace | 待用户开通后验证 |
 | GitHub 公开仓库 + 持续提交 | 报名后创建，按周末迭代提交 | 待完成 |
-| 演示视频 | 录屏：体检 → 改版对比 → MCP 调用 | 待录制 |
+| 演示视频 | 录屏：体检 → 改版对比 → Agent 工具调用 → 测试 | 待录制 |
 | 报名立项 | 赛事页面提交项目名与目标 | 待完成 |
 
 ---
 
-## 12. 比赛交付清单
+## 14. 比赛交付清单
 
 - [x] 中文 README（安装、运行命令、案例预期结果、验收表）
 - [x] 至少 3 个可运行测试案例（实际 5 个）
-- [x] 自动化测试（32 个，unittest）
+- [x] 自动化测试（57 个，unittest）
 - [x] 演示用的真实 `.eprj3` 样例
+- [x] Qwen function calling Agent + 可复现 trace
+- [x] 成本上限与只读安全边界
 - [ ] GitHub 公开仓库（报名后创建）
+- [ ] 真实 `qwen-plus` 端到端验证记录
 - [ ] 演示视频（平台不限）
 - [ ] README / 视频带话题 `#嘉立创EDA AI生态热身赛`
 - [ ] 从启动起持续 Commit/PR，不临截止一次性上传
 
 ---
 
-## 13. 后续计划
+## 15. 后续计划
 
+- 增加 `boardlens agent --project ...` 的多轮追问模式（保持同一 trace）。
+- 增加规则抑制配置，让真实工程可以忽略已知误报。
 - `diff` 增加 BOM/位号/封装的 CSV 导出，方便采购和贴片核对。
 - 增加 GitHub Action 示例：PR 里自动跑 `review --fail-on error` 和 `diff`。
 - 支持设计变体（Variant）与多板工程的按板检查。
-- 增加一个可选的嘉立创EDA CLI 适配层：需要 DRC/截图时调用客户端，不改变离线体检的主路径。
 - 用真实项目（如 555 呼吸灯板）做端到端演示，补更多 fixture。
 
 ---
 
-## 14. 许可证
+## 16. 许可证
 
 MIT License，见 [LICENSE](LICENSE)。
 
@@ -303,4 +393,4 @@ MIT License，见 [LICENSE](LICENSE)。
 
 ---
 
-如果这个工具对你有帮助，欢迎在赛事页面给 BoardLens 投票，或提 Issue 告诉我你想检查的工程规则。
+如果这个项目对你有帮助，欢迎在赛事页面给 BoardLens Agent 投票，或提 Issue 告诉我你想让 Agent 检查的工程问题。

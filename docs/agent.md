@@ -1,0 +1,177 @@
+# BoardLens Agent：Qwen 接入、成本与验证
+
+本文档面向参赛者本人，说明如何用阿里云百炼的 Qwen 跑通 Agent，以及如何把成本控制在 50 元以内。
+
+---
+
+## 1. 为什么用 Qwen
+
+- 阿里云百炼提供 OpenAI 兼容接口，`qwen-plus` 支持 function calling，正好匹配 BoardLens 的工具调用循环。
+- 新用户有免费额度，个人开发 + 录视频的量通常用不完；50 元作为超额保险。
+- 不需要自建模型、不需要 GPU，一台普通 Windows 笔记本即可。
+
+BoardLens 只依赖标准库 `urllib` 调 HTTP，不装 SDK，也不把 Key 写进代码。
+
+---
+
+## 2. 开通步骤（用户操作）
+
+1. 打开 [阿里云百炼](https://bailian.console.aliyun.com/)，用阿里云账号登录。
+2. 按控制台提示完成**实名认证**。16 岁可以尝试；如果支付宝环节要求监护人，请让家长协助，**不要借用他人身份或账号**。
+3. 开通「模型服务」，确认 `qwen-plus` 可用；如果页面提示需要开通，按提示操作。
+4. 在「API-KEY」页面创建一个 Key，复制保存。Key 只显示一次。
+5. 在「费用与成本」/「资源包」里确认免费额度与到期时间；不要开启无关的付费服务。
+
+> 免费额度、模型价格、实名规则以百炼控制台当时显示为准。本文不写死价格，避免过期。
+
+---
+
+## 3. 配置环境变量
+
+PowerShell（当前窗口有效）：
+
+```powershell
+$env:DASHSCOPE_API_KEY = "sk-你的Key"
+$env:BOARDLENS_MODEL = "qwen-plus"
+```
+
+可选：
+
+```powershell
+$env:DASHSCOPE_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+$env:BOARDLENS_TIMEOUT = "60"
+$env:BOARDLENS_MAX_TOKENS = "1200"
+```
+
+检查是否设置成功（不要显示完整 Key）：
+
+```powershell
+if ($env:DASHSCOPE_API_KEY) { "Key 已设置，长度 " + $env:DASHSCOPE_API_KEY.Length } else { "未设置" }
+```
+
+**不要把 Key 写进** `.env`、README、测试文件、截图或视频。仓库的 `.gitignore` 已忽略 `out/` 和日志；提交前再搜一遍 `sk-`。
+
+---
+
+## 4. 运行
+
+### 4.1 默认体检
+
+```powershell
+cd <仓库目录>
+python -m boardlens agent "帮我体检这个工程，按严重程度告诉我先修什么。" --project tests/fixtures/example --trace out/agent-trace.jsonl
+```
+
+### 4.2 改版影响
+
+```powershell
+python examples/make_demo_variant.py
+python -m boardlens agent "对比原工程和 out/demo-v2，哪些改动会影响制造？" --project tests/fixtures/example --trace out/diff-trace.jsonl
+```
+
+> `--project` 是工具默认工程；问题里也可以直接写路径。`boardlens_diff` 仍需要模型在参数里给 `old_project` / `new_project` 两个路径；如果模型没给全，工具会返回错误，Agent 会继续解释而不是崩溃。
+
+### 4.3 限制预算
+
+```powershell
+python -m boardlens agent "只做快速体检，不要展开。" `
+  --project tests/fixtures/example `
+  --max-steps 3 `
+  --max-tool-calls 4 `
+  --max-total-tokens 30000 `
+  --trace out/agent-trace.jsonl
+```
+
+### 4.4 看 trace
+
+`out/agent-trace.jsonl` 每行一个 JSON 对象，类型包括：
+
+- `assistant`：模型返回的消息、usage、model；
+- `tool`：工具名、参数、返回结果；
+- `final`：达到上限后“只总结”的那次调用。
+
+快速查看工具调用：
+
+```powershell
+Get-Content out/agent-trace.jsonl | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object type -eq "tool" | Select-Object name
+```
+
+trace 不包含 API Key；但可能包含工程路径、位号、网络名，分享前自行检查。
+
+---
+
+## 5. 成本控制
+
+| 控制项 | 默认 | CLI 参数 | 说明 |
+| --- | --- | --- | --- |
+| 单次回复长度 | 1200 tokens | `--max-tokens` | 防止长篇输出 |
+| Agent 轮数 | 6 | `--max-steps` | 每轮可能包含一次模型调用 |
+| 工具调用次数 | 12 | `--max-tool-calls` | 防止反复扫同一个工程 |
+| 总 token 预算 | 200000 | `--max-total-tokens` | 达到后只做一次总结 |
+| 工具结果截断 | 80 条/类 | 代码内 | review 不会把整工程塞进上下文 |
+
+一次典型演示的 token 量大致是：
+
+- system prompt + 问题：约 1k；
+- scan/review 工具结果：约 1–3k；
+- 模型解释：约 0.5–1k；
+- 总轮数 2–3 轮。
+
+按 `qwen-plus` 的公开价格，单次演示通常远低于 1 元；免费额度内基本为 0。50 元预算足够覆盖开发、调试和多次录屏。**实际以百炼账单为准**。
+
+如果发现费用异常：
+
+1. 先看 trace 的 `usage.total_tokens`；
+2. 降低 `--max-total-tokens` 和 `--max-steps`；
+3. 用 `qwen-turbo` 做流程调试，最终演示再换 `qwen-plus`；
+4. 在百炼控制台设置预算提醒/限额（如果可用）。
+
+---
+
+## 6. 验证记录
+
+提交前请把真实调用结果补到下表；没有真实 Key 时不要写“已通过”。
+
+| 项目 | 命令/方式 | 状态 |
+| --- | --- | --- |
+| Qwen HTTP 请求体、鉴权、工具调用解析 | `python -m unittest tests.test_http_client -v`（本地 mock） | 通过 |
+| Agent 循环、非法参数、预算、trace | `python -m unittest tests.test_agent -v` | 通过 |
+| 真实 `qwen-plus` 体检 | `python -m boardlens agent "..." --project tests/fixtures/example --trace out/agent-trace.jsonl` | 待验证（需要 Key） |
+| 真实 `qwen-plus` 改版 | 对比 `tests/fixtures/example` 与 `out/demo-v2` | 待验证（需要 Key） |
+
+真实调用通过后，把下面信息填上（不要写 Key）：
+
+```text
+日期：
+模型：qwen-plus
+命令：
+结果：成功 / 失败
+usage：prompt_tokens=... completion_tokens=... total_tokens=...
+trace：out/agent-trace.jsonl
+备注：
+```
+
+---
+
+## 7. 常见错误
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| `未设置 DASHSCOPE_API_KEY` | 环境变量没设或新开了终端 | 重新执行第 3 节 |
+| `模型接口返回 HTTP 401` | Key 错误/过期/没开通百炼 | 到百炼控制台重新创建 Key |
+| `模型接口返回 HTTP 429` | 免费额度用完或并发限制 | 看控制台额度；降低频率；必要时充值 |
+| `模型接口超时` | 网络不稳 | 重试；调大 `BOARDLENS_TIMEOUT`；换网络 |
+| `模型返回没有 choices` | 接口返回格式异常/模型不支持 | 换 `qwen-plus`；检查 `DASHSCOPE_BASE_URL` |
+| Agent 反复调同一个工具 | 问题太模糊 | 在问题里给出工程路径和关注点；降低 `--max-steps` |
+| 中文乱码 | Windows 终端编码 | `chcp 65001`；或输出重定向到文件 |
+| 真实调用失败但测试通过 | 测试用的是 mock，不访问网络 | 这是正常的；按上表补真实验证 |
+
+---
+
+## 8. 安全与合规
+
+- Key 只放环境变量；不提交、不截图、不写进 trace。
+- 工具层只读工程，不修改 `.eprj3`；模型没有写文件工具。
+- 不上传整工程到模型：只发工具返回的统计、问题、BOM 摘要；`review` 超过 80 条会截断。
+- 录视频前关闭无关窗口，遮住 Key、邮箱、真实姓名（如果不想公开）。
+- 未成年人参赛/领奖如需监护人材料，以赛事官方和监护人意见为准。

@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .agent import run_cli as run_agent_cli
 from .checks import review_project
 from .diff import diff_projects, render_json as render_diff_json, render_markdown as render_diff_markdown, summary_text as diff_summary
 from .mcp import run_server
@@ -47,6 +48,17 @@ def build_parser() -> argparse.ArgumentParser:
     mcp = sub.add_parser("mcp", help="启动 MCP stdio server")
     mcp.add_argument("--project", help="默认工程路径，工具调用时可省略 project 参数")
 
+    agent = sub.add_parser("agent", help="用自然语言驱动工程体检（需要 DASHSCOPE_API_KEY）")
+    agent.add_argument("question", nargs="?", help="要问 Agent 的问题；不填则做默认体检")
+    agent.add_argument("--project", help="默认 .eprj3 工程路径")
+    agent.add_argument("--model", help="覆盖模型，如 qwen-plus / qwen-turbo")
+    agent.add_argument("--base-url", help="覆盖 OpenAI 兼容接口地址")
+    agent.add_argument("--max-tokens", type=int, help="单次回复的 max_tokens")
+    agent.add_argument("--trace", help="把完整对话写入 JSONL trace")
+    agent.add_argument("--max-steps", type=int, default=6, help="最多 Agent 轮数（默认 6）")
+    agent.add_argument("--max-tool-calls", type=int, default=12, help="最多工具调用次数（默认 12）")
+    agent.add_argument("--max-total-tokens", type=int, default=200_000, help="token 预算（默认 200000）")
+
     return parser
 
 
@@ -75,11 +87,12 @@ def _exit_code(project, fail_on: str) -> int:
 
 def _configure_stdout() -> None:
     """管道/重定向时统一 UTF-8；真实控制台保留系统编码，避免 Windows 乱码。"""
-    try:
-        if not sys.stdout.isatty():
-            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    except (AttributeError, ValueError):
-        pass
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if not stream.isatty():
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -89,6 +102,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "mcp":
             return run_server(args.project)
+        if args.command == "agent":
+            return run_agent_cli(args)
         if args.command == "scan":
             project = load_project(args.project)
             review_project(project)
