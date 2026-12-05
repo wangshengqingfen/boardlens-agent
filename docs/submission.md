@@ -66,7 +66,7 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 ### 4.4 当前进度
 
 - 已完成：解析器、15 条规则、diff、三种报告、CLI、MCP server、Qwen 客户端、Agent 工具循环、trace、5 个案例、57 个测试、中文 README、规则/Agent/演示/报名文档、GitHub Actions 配置。
-- 待完成：真实 `qwen-plus` Key 端到端验证、GitHub 公开仓库推送、演示视频录制、报名立项。
+- 待完成：真实 `qwen-plus` 改版对比、GitHub 公开仓库推送、演示视频录制、报名立项。体检已于 2026-12-05 用真实 Key 跑通（3412 tokens，trace 见 `docs/agent.md`）。
 - 后续：规则抑制配置、设计变体、多板按板检查、原理图导线网络追踪。
 
 ---
@@ -83,7 +83,7 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` 返回 2 | 通过 |
 | MCP | initialize / tools/list / tools/call + stdio 子进程测试 | 通过 |
 | Qwen HTTP 协议 | 本地 OpenAI 兼容 mock：请求体、鉴权、工具调用、HTTP 错误 | 通过 |
-| 真实 `qwen-plus` 调用 | 需要 `DASHSCOPE_API_KEY`；记录模型、token、trace | 待验证 |
+| 真实 `qwen-plus` 调用 | 体检已用真实 Key 跑通（2026-12-05，3412 tokens，trace 见 `docs/agent.md`） | 部分通过；改版对比待验证 |
 | GitHub 公开仓库 + 持续提交 | 报名后创建，按周末迭代提交 | 待完成 |
 | 演示视频 | 录屏：体检 → 改版对比 → Agent 工具调用 → 测试 | 待录制 |
 | 报名立项 | 赛事页面提交项目名与目标 | 待完成 |
@@ -140,7 +140,8 @@ git push
 - [ ] README 是中文，包含安装、运行命令、5 个案例预期结果、目标验收表
 - [ ] `python -m unittest discover -s tests -t .` 在干净 clone 上通过（57 个）
 - [ ] `python examples/run_cases.py` 输出 5/5
-- [ ] 真实 `qwen-plus` 至少成功跑通一次，trace 已保存
+- [x] 真实 `qwen-plus` 体检已跑通（2026-12-05，3412 tokens），trace 见 `docs/agent.md`
+- [ ] 真实 `qwen-plus` 改版对比已跑通，trace 已保存
 - [ ] 视频里能看到 Agent 调用工具、给出结论，而不只是命令行工具
 - [ ] 没有提交 Key、token、个人隐私信息
 - [ ] 仓库有持续 Commit（不是最后一天一次性上传）

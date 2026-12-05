@@ -145,7 +145,7 @@ trace 不包含 API Key；但可能包含工程路径、位号、网络名，分
 | --- | --- | --- |
 | Qwen HTTP 请求体、鉴权、工具调用解析 | `python -m unittest tests.test_http_client -v`（本地 mock） | 通过 |
 | Agent 循环、非法参数、预算、trace | `python -m unittest tests.test_agent -v` | 通过 |
-| 真实 `qwen-plus` 体检 | `python -m boardlens agent "..." --project tests/fixtures/example --trace out/agent-trace.jsonl` | 接口/工具链通过（2026-12-05，2601 tokens，1 次工具调用，stop final）；回答仍误写 `PIN002` 和“生产交付准备”，已收紧提示词，待复跑 |
+| 真实 `qwen-plus` 体检 | `python -m boardlens agent "..." --project tests/fixtures/example --trace out/agent-trace.jsonl` | 通过（2026-12-05，qwen-plus，3412 tokens，1 次工具调用，stop final） |
 | 真实 `qwen-plus` 改版 | 对比 `tests/fixtures/example` 与 `out/demo-v2` | 待验证（需要 Key） |
 
 真实调用通过后，把下面信息填上（不要写 Key）：
@@ -153,10 +153,10 @@ trace 不包含 API Key；但可能包含工程路径、位号、网络名，分
 ```text
 日期：2026-12-05
 模型：qwen-plus
-命令：python -m boardlens agent "只根据工具结果体检这个工程；如果没有规则命中，就明确说未发现阻断性问题，不要推测" --project tests\fixtures\example --trace out/agent-trace.jsonl
-结果：接口与工具调用成功；结论“未发现阻断性问题”正确，但仍出现 PIN002 错误编号和“可进入生产交付准备”的过度结论；已收紧提示词，待复跑
-usage：prompt_tokens=2416 completion_tokens=185 total_tokens=2601（两次请求合计）
-trace：out/agent-trace.jsonl（第 1 次 961+25，第 2 次 1455+160）
+命令：python -m boardlens agent "只根据工具结果体检这个工程；规则含义以 rule_legend 为准；复现命令用 python -m boardlens scan" --project tests\fixtures\example --trace out/agent-trace.jsonl
+结果：通过。结论“未发现阻断性问题”；正确说明 0 问题只代表静态规则检查、不等于 DRC/DFM/可生产；未编造规则编号；复现命令为 `python -m boardlens scan`。
+usage：prompt_tokens=3096 completion_tokens=316 total_tokens=3412（两次请求合计）
+trace：out/agent-trace.jsonl（第 1 次 1186+25，第 2 次 1910+291）
 备注：只调用 boardlens_scan 1 次；确定性检查 0 错误/0 警告/0 提示；trace 不含 Key。
 ```
 
