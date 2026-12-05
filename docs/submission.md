@@ -108,7 +108,14 @@ git push -u origin main
 
 > 本机没有全局 `git` 时，把 `git` 换成 `D:\DeepSeek\tools\PortableGit\cmd\git.exe`。
 
-6. 如果弹出登录窗口，按提示在浏览器授权 GitHub；不要把手机关掉。
+6. 认证并推送。PortableGit 自带的 GCM 可能启动失败，推荐改用 Windows 凭据管理器 + PAT：
+   ```powershell
+   git config credential.helper wincred
+   git push -u origin main
+   ```
+   用户名填 GitHub 用户名；密码填 **Personal Access Token（PAT）**，不是 GitHub 登录密码。
+   PAT 生成：GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic)，勾选 `repo`。
+   也可以改用 GitHub Desktop：登录后 `File → Add local repository` 选择本目录，再 `Publish repository`（取消勾选 private）。
 7. 推送成功后，打开仓库确认：
    - 是 Public
    - README 能正常显示
