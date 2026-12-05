@@ -69,6 +69,24 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 - 待完成：演示视频录制、报名立项。真实 `qwen-plus` 体检与改版对比均已跑通（3412 / 2870 tokens，trace 见 `docs/agent.md`）。
 - 后续：规则抑制配置、设计变体、多板按板检查、原理图导线网络追踪。
 
+### 4.5 报名页「项目目标简述」（2000 字以内，按四段填写）
+
+> 报名页要求按「场景与痛点 / 核心功能 / EDA 接入方案 / 预期交付与验证」四段写，不能直接提交模板。以下整段可直接替换模板。
+
+```text
+1. 场景与痛点：
+面向嘉立创EDA .eprj3 工程的改版评审与交付前自检。硬件工程师改一个电阻值、换封装或改网络名后，要人眼对照原理图/PCB、BOM 和贴片文件；.eprj3 是软件可读的结构化记录，但人很难直接 review，通用 AI 又缺少稳定入口，容易编造位号、规则和结论。
+
+2. 核心功能：
+BoardLens Agent 用 Qwen 的 function calling 调用 4 个确定性工具：boardlens_scan（体检）、boardlens_review（完整 JSON）、boardlens_diff（两版影响）、boardlens_rules（规则解释）。覆盖 BOM001-005、NET001-004、PRJ001-006 共 15 条规则，输出中文结论、按错误>警告>提示排序的修复清单、电气/制造/装配/文档影响分类和可复现 CLI 命令。模型只负责选工具与解释，所有数字由代码计算，且有 6 轮/12 次工具/20 万 token 上限和 JSONL trace。
+
+3. EDA 接入方案：
+直接读取 .eprj3 文件夹工程：按 outer||inner| 解析记录，按 DOCHEAD 分文档，用工程索引 profile 定位 sch/<schematic>/<sheet>.esch2 与 pcb/<pcb>.epcb2；把原理图与 PCB 按位号合并，解决原理图封装为 null 的问题。工具层同时提供 CLI 与 MCP server，可被 Agent、IDE 或 CI 调用；不需要模型 Key 也能离线跑 scan/review/diff。
+
+4. 预期交付与验证：
+交付可运行 Python 包、CLI、MCP server、5 个可运行案例、58 项自动化测试、中文 README、规则文档和 3 分 30 秒演示视频。用官方 .eprj3 样例做基线（3 图页/1 PCB/12 元件/2 网络/3 行 BOM），再用变异工程验证 BOM004、NET001、NET002 和 R1 改值 diff；真实 qwen-plus 体检与改版对比已跑通（3412/2870 tokens），结果与工具输出一致。
+```
+
 ---
 
 ## 5. 目标验收表（提交时附在 README/表单）
