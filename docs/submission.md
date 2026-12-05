@@ -100,34 +100,24 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
    - 目标/计划：复制第 4.4 节，按页面字数删减
    - 模型：阿里云百炼 Qwen / `qwen-plus`（如果页面要求填写）
 3. 提交后截图保存报名成功页（后续提交作品可能要用）。
-4. 在 GitHub 新建 **Public** 仓库，名称建议 `boardlens`，**不要**勾选初始化 README（本地已有提交）。
-
-> 本机未安装全局 Git：下面所有 `git` 都可替换为 `D:\DeepSeek\tools\PortableGit\cmd\git.exe`。
-5. 在本地仓库推送：
+4. GitHub 仓库已创建并推送：<https://github.com/wangshengqingfen/boardlens-agent>（Public）。
+5. 本地 `main` 已跟踪 `origin/main`；当前 remote 使用 SSH：
 
 ```powershell
-cd <仓库目录>
-git remote add origin https://github.com/<你的用户名>/boardlens.git
-git push -u origin main
+git remote -v
+# origin  git@github.com:wangshengqingfen/boardlens-agent.git
 ```
 
-6. 认证并推送。PortableGit 自带的 GCM 可能启动失败，推荐改用 Windows 凭据管理器 + PAT：
+6. 本机通过 `core.sshCommand` 指定专用密钥，不依赖全局 SSH 配置：
 
 ```powershell
-git config credential.helper wincred
-git push -u origin main
+git config core.sshCommand
 ```
 
-用户名填 GitHub 用户名；密码填 **Personal Access Token（PAT）**，不是 GitHub 登录密码。PAT 生成：GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic)，勾选 `repo`。也可以改用 GitHub Desktop。
+换机器时，重新生成密钥、把公钥加到 GitHub，再设置 `core.sshCommand` 指向新私钥即可。不要提交私钥。
 
 7. 推送成功后，打开仓库确认：是 Public；README 能正常显示；`tests/fixtures/example` 和代码都在。
-8. 把仓库地址替换进 README 的 `git clone <你的仓库地址>`，再提交一次：
-
-```powershell
-git add README.md
-git commit -m "docs: add repository URL"
-git push
-```
+8. README 的 `git clone` 已填真实地址：`https://github.com/wangshengqingfen/boardlens-agent`。
 
 9. 录视频（见 `docs/demo.md`），上传后把链接填到提交页。
 10. 在截止 **2027-02-12** 前提交作品；之后保持仓库可访问。

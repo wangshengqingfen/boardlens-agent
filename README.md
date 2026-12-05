@@ -4,6 +4,7 @@
 
 **参赛项目**：嘉立创EDA「AI驱动硬件开发工具生态热身赛」· **AI Agent 赛道**
 **话题**：#嘉立创EDA AI生态热身赛
+**仓库**：<https://github.com/wangshengqingfen/boardlens-agent>
 
 BoardLens Agent 是一个面向嘉立创EDA专业版 `.eprj3` 工程的**工程审查智能体**。它把“解析工程、跑规则、对比改版”做成确定性工具，再让阿里云百炼的 Qwen 通过 function calling 选择工具、解释结果、排出修复优先级。工具层零第三方依赖、可离线运行；模型层只负责“理解和表达”，不接触文件写入。
 
@@ -92,7 +93,7 @@ out/agent-trace.jsonl（完整对话与工具结果）
 要求：**Python 3.10+**。工具层不需要第三方包；Agent 只通过标准库 `urllib` 调用模型 HTTP 接口。
 
 ```bash
-git clone <你的仓库地址>
+git clone https://github.com/wangshengqingfen/boardlens-agent
 cd boardlens
 python -m boardlens --version
 ```
