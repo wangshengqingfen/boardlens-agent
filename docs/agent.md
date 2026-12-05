@@ -145,7 +145,7 @@ trace 不包含 API Key；但可能包含工程路径、位号、网络名，分
 | --- | --- | --- |
 | Qwen HTTP 请求体、鉴权、工具调用解析 | `python -m unittest tests.test_http_client -v`（本地 mock） | 通过 |
 | Agent 循环、非法参数、预算、trace | `python -m unittest tests.test_agent -v` | 通过 |
-| 真实 `qwen-plus` 体检 | `python -m boardlens agent "..." --project tests/fixtures/example --trace out/agent-trace.jsonl` | 已跑通（2026-12-05，2229 tokens，1 次工具调用，stop final）；首轮回答误判 BOM 归并，修正提示词后待复跑 |
+| 真实 `qwen-plus` 体检 | `python -m boardlens agent "..." --project tests/fixtures/example --trace out/agent-trace.jsonl` | 接口/工具链通过（2026-12-05，2601 tokens，1 次工具调用，stop final）；回答仍误写 `PIN002` 和“生产交付准备”，已收紧提示词，待复跑 |
 | 真实 `qwen-plus` 改版 | 对比 `tests/fixtures/example` 与 `out/demo-v2` | 待验证（需要 Key） |
 
 真实调用通过后，把下面信息填上（不要写 Key）：
@@ -153,11 +153,11 @@ trace 不包含 API Key；但可能包含工程路径、位号、网络名，分
 ```text
 日期：2026-12-05
 模型：qwen-plus
-命令：python -m boardlens agent "检查这个工程有没有 BOM 和网络问题" --project tests\fixtures\example
-结果：接口与工具调用成功；首轮回答把“3 行 BOM / 12 个位号”误判为严重归并异常，已修正 SYSTEM_PROMPT 与 scan 工具说明，待复跑
-usage：total_tokens=2229（截图未显示 prompt/completion 分项）
-trace：未启用（首轮未加 --trace）
-备注：Agent 实际只调用了 boardlens_scan，未调用 boardlens_review；确定性检查本身为 0 错误/0 警告/0 提示。
+命令：python -m boardlens agent "只根据工具结果体检这个工程；如果没有规则命中，就明确说未发现阻断性问题，不要推测" --project tests\fixtures\example --trace out/agent-trace.jsonl
+结果：接口与工具调用成功；结论“未发现阻断性问题”正确，但仍出现 PIN002 错误编号和“可进入生产交付准备”的过度结论；已收紧提示词，待复跑
+usage：prompt_tokens=2416 completion_tokens=185 total_tokens=2601（两次请求合计）
+trace：out/agent-trace.jsonl（第 1 次 961+25，第 2 次 1455+160）
+备注：只调用 boardlens_scan 1 次；确定性检查 0 错误/0 警告/0 提示；trace 不含 Key。
 ```
 
 ---
