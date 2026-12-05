@@ -45,7 +45,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "boardlens_scan",
-            "description": "快速体检一个嘉立创EDA .eprj3 工程，返回统计、结论和问题清单。适合先了解工程全貌。",
+            "description": "快速体检一个嘉立创EDA .eprj3 工程，返回统计、结论、问题清单、BOM 归并说明。适合先了解工程全貌。",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -113,7 +113,11 @@ SYSTEM_PROMPT = """你是 BoardLens（板鉴）的硬件工程审查 Agent，服
 4. 按“错误 > 警告 > 提示”排序；先说结论，再说优先修复，最后给复现命令。
 5. 工具报错时说明缺什么，不要假装成功。
 6. 回答用中文，控制在 600 字以内；用户明确要求详细时可以展开。
-7. 最多进行 6 轮工具调用；如果信息足够，直接给结论。"""
+7. 最多进行 6 轮工具调用；如果信息足够，直接给结论。
+8. BOM 是归并后的清单：一行有多个位号，表示同型号、同封装、同值的多个器件，属正常归并，不是重复或“严重异常”。不要仅凭“3 行 BOM、12 个位号”就判定 BOM 错误。
+9. 网络数少不等于漏连。只有 NET001/NET002 等规则命中，或工具返回了未连接焊盘/单焊盘网络，才能把漏连作为事实；否则只能写“推测，需人工确认”。
+10. 不要判断“是否符合嘉立创 BOM 规范”。规则没有覆盖的合规结论，一律标注“推测，需人工确认”，不能写成事实。
+11. 信息足够时直接给结论，不要以“是否需要我继续执行”结尾；需要明细就调用 boardlens_review，不需要就结束。"""
 
 
 def _issue_payload(issues: list[Any]) -> list[dict[str, Any]]:
@@ -174,6 +178,11 @@ class ToolBox:
                         "infos": project.counts["infos"],
                     },
                     "verdict": project.verdict,
+                    "interpretation": {
+                        "bom": "BOM 已按 device+footprint+value 归并；一行有多个 designators 表示同型号、同封装、同值的多个位号，属正常，不是重复或异常。value 为 '-' 只表示原理图 Value 属性为空，不代表型号不同。",
+                        "nets": "nets 是网络名数量，不是导线或连接数量；只有 VCC/GND 可能来自简化工程，单凭网络数少不能判定漏连。",
+                        "issues": "issues 为空表示未触发内置规则；规则外的疑点只能标注为推测，需人工确认。",
+                    },
                     "issues": _issue_payload(project.issues),
                     "bom": [
                         {

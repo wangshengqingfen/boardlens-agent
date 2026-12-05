@@ -74,6 +74,9 @@ class ToolBoxTests(unittest.TestCase):
         self.assertEqual(payload["counts"]["parts"], 12)
         self.assertEqual(payload["counts"]["errors"], 0)
         self.assertEqual(len(payload["bom"]), 3)
+        self.assertIn("bom", payload["interpretation"])
+        self.assertIn("归并", payload["interpretation"]["bom"])
+        self.assertIn("网络名数量", payload["interpretation"]["nets"])
 
     def test_review_tool_is_json_serializable(self) -> None:
         payload = ToolBox().call("boardlens_review", {"project": str(FIXTURE)})
