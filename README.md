@@ -148,6 +148,12 @@ python examples/run_cases.py
 结果：5/5 通过
 ```
 
+更多文档：
+
+- [规则说明](docs/rules.md)：每条规则查什么、怎么判、为什么会误报。
+- [演示视频脚本](docs/demo.md)：3 分钟录屏分镜和旁白。
+- [报名与提交资料](docs/submission.md)：报名页可复制的项目简介、目标验收表、推送步骤。
+
 ---
 
 ## 6. 测试
@@ -213,9 +219,12 @@ boardlens/
 │  ├─ test_core.py
 │  └─ test_integration.py
 ├─ examples/
-│  └─ run_cases.py
+│  ├─ run_cases.py
+│  └─ make_demo_variant.py
 ├─ docs/
-│  └─ rules.md
+│  ├─ rules.md
+│  ├─ demo.md
+│  └─ submission.md
 ├─ pyproject.toml
 ├─ LICENSE
 └─ README.md
