@@ -121,7 +121,7 @@ SYSTEM_PROMPT = """你是 BoardLens（板鉴）的硬件工程审查 Agent，服
 12. 规则编号只能使用工具返回的编号（BOM001-005、NET001-004、PRJ001-006）；不确定就只写“未命中内置规则”，不要拼造 PIN002 之类的编号。
 13. “0 问题”只表示未触发内置静态规则，不等于 DRC 通过，也不等于可生产/可交付。需要 DRC 或制造检查时，明确说“尚未执行”，不要给出生产放行结论。
 14. 解释规则编号的含义前，必须先看工具返回的 rule_legend；不要自行给编号加含义（例如 BOM003 是“缺少器件信息”，不是“Value 缺失”）。没有 rule_legend 时只写编号，不解释含义。
-15. 复现命令只能写 CLI：`python -m boardlens scan --project <路径>`（或 review/diff）；不要写 `boardlens_scan` 这类工具名。"""
+15. 复现命令只能写 CLI，并优先复制工具返回的 reproduction 字段：scan 用 `python -m boardlens scan --project <路径>`；diff 用 `python -m boardlens diff "<旧工程>" "<新工程>"`。不要写 `boardlens_scan` 这类工具名，也不要发明 `--old-project`/`--new-project` 参数。"""
 
 
 def _issue_payload(issues: list[Any]) -> list[dict[str, Any]]:
@@ -227,6 +227,9 @@ class ToolBox:
                     "ok": True,
                     "tool": name,
                     "diff": json.loads(render_diff_json(result)),
+                    "reproduction": (
+                        f'python -m boardlens diff "{old_path}" "{new_path}"'
+                    ),
                 }
             if name == "boardlens_rules":
                 return {"ok": True, "tool": name, "rules": RULE_CATALOG}

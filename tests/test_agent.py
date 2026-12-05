@@ -93,6 +93,11 @@ class ToolBoxTests(unittest.TestCase):
         )
         self.assertTrue(payload["ok"])
         self.assertEqual(payload["diff"]["summary"]["total"], 0)
+        self.assertEqual(
+            payload["reproduction"],
+            f'python -m boardlens diff "{FIXTURE}" "{FIXTURE}"',
+        )
+        self.assertNotIn("--old-project", payload["reproduction"])
 
     def test_unknown_tool(self) -> None:
         payload = ToolBox().call("nope", {})

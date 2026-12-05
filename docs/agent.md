@@ -146,7 +146,7 @@ trace 不包含 API Key；但可能包含工程路径、位号、网络名，分
 | Qwen HTTP 请求体、鉴权、工具调用解析 | `python -m unittest tests.test_http_client -v`（本地 mock） | 通过 |
 | Agent 循环、非法参数、预算、trace | `python -m unittest tests.test_agent -v` | 通过 |
 | 真实 `qwen-plus` 体检 | `python -m boardlens agent "..." --project tests/fixtures/example --trace out/agent-trace.jsonl` | 通过（2026-12-05，qwen-plus，3412 tokens，1 次工具调用，stop final） |
-| 真实 `qwen-plus` 改版 | 对比 `tests/fixtures/example` 与 `out/demo-v2` | 待验证（2026-12-05 首次尝试返回 HTTP 400 `Arrearage`，需先结清账号欠费） |
+| 真实 `qwen-plus` 改版 | 对比 `tests/fixtures/example` 与 `out/demo-v2` | 通过（2026-12-05，qwen-plus，2870 tokens，1 次工具调用，stop final）；复现命令已修正为 `python -m boardlens diff` |
 
 真实调用通过后，把下面信息填上（不要写 Key）：
 
@@ -158,6 +158,18 @@ trace 不包含 API Key；但可能包含工程路径、位号、网络名，分
 usage：prompt_tokens=3096 completion_tokens=316 total_tokens=3412（两次请求合计）
 trace：out/agent-trace.jsonl（第 1 次 1186+25，第 2 次 1910+291）
 备注：只调用 boardlens_scan 1 次；确定性检查 0 错误/0 警告/0 提示；trace 不含 Key。
+```
+
+### 6.1 真实改版对比
+
+```text
+日期：2026-12-05
+模型：qwen-plus
+命令：python -m boardlens agent "对比旧版 tests\fixtures\example 和新版 out\demo-v2，调用 boardlens_diff，说明 R1 改值的影响" --project tests\fixtures\example --trace out/agent-diff-trace.jsonl
+结果：通过。仅 1 处电气变化：R1 从空值 `-` 改为 `10k`，类型 value_changed，影响 electrical；无封装/网络/位号/BOM 变化；未命中内置规则；模型建议确认 10k 是否符合设计意图。
+usage：total_tokens=2870
+trace：out/agent-diff-trace.jsonl
+备注：首次输出把复现命令写成 `--old-project/--new-project`（CLI 不存在这两个参数）；已修 SYSTEM_PROMPT，并在 boardlens_diff 返回值中加 `reproduction` 字段，测试断言 CLI 为 `python -m boardlens diff "<old>" "<new>"`。
 ```
 
 ---

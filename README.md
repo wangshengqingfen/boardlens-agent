@@ -248,7 +248,7 @@ python -m unittest discover -s tests -t . -v
 - Key 只从 `DASHSCOPE_API_KEY` 读取；trace 不记录 Key。
 - 工具层只读；模型没有写文件工具。
 - 免费额度 + 50 元预算足够完成开发与演示；实际计费以百炼控制台为准。
-- 真实 `qwen-plus` 体检已于 2026-12-05 跑通（3412 tokens，1 次工具调用，trace 见 `docs/agent.md`）；改版对比的真实调用待补。
+- 真实 `qwen-plus` 体检已于 2026-12-05 跑通（3412 tokens，1 次工具调用）；改版对比也已跑通（2870 tokens，1 次工具调用，`R1` 空值→`10k`，electrical）；trace 见 `docs/agent.md`。
 
 ---
 
@@ -351,7 +351,7 @@ boardlens/
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` 返回 2 | 通过 |
 | MCP 接入 | initialize / tools/list / tools/call + stdio 子进程测试 | 通过 |
 | Qwen HTTP 协议 | 本地 OpenAI 兼容 mock：请求体、鉴权、工具调用、HTTP 错误 | 通过 |
-| 真实 `qwen-plus` 调用 | 体检已用真实 Key 跑通（2026-12-05，3412 tokens，trace 见 `docs/agent.md`） | 部分通过；改版对比待验证 |
+| 真实 `qwen-plus` 调用 | 体检与改版对比均已用真实 Key 跑通（2026-12-05，3412 / 2870 tokens，trace 见 `docs/agent.md`） | 通过 |
 | GitHub 公开仓库 + 持续提交 | 报名后创建，按周末迭代提交 | 待完成 |
 | 演示视频 | 录屏：体检 → 改版对比 → Agent 工具调用 → 测试 | 待录制 |
 | 报名立项 | 赛事页面提交项目名与目标 | 待完成 |
@@ -368,7 +368,7 @@ boardlens/
 - [x] 成本上限与只读安全边界
 - [ ] GitHub 公开仓库（报名后创建）
 - [x] 真实 `qwen-plus` 体检（2026-12-05，3412 tokens，trace 见 `docs/agent.md`）
-- [ ] 真实 `qwen-plus` 改版对比（`old` / `new` 两版工程）
+- [x] 真实 `qwen-plus` 改版对比（`old` / `new` 两版工程）
 - [ ] 演示视频（平台不限）
 - [ ] README / 视频带话题 `#嘉立创EDA AI生态热身赛`
 - [ ] 从启动起持续 Commit/PR，不临截止一次性上传
