@@ -98,6 +98,8 @@ BoardLens 先做“解析”，再做“规则”，最后做“输出”：
    - 目标/计划：复制第 4.4 节，按页面字数删减
 3. 提交后截图保存报名成功页（后续提交作品可能要用）。
 4. 在 GitHub 新建 **Public** 仓库，名称建议 `boardlens`，**不要**勾选初始化 README（本地已有提交）。
+
+> 本机未安装全局 Git：下面所有 `git` 都可替换为 `D:\DeepSeek\tools\PortableGit\cmd\git.exe`。
 5. 在本地仓库推送：
 
 ```powershell
@@ -105,8 +107,6 @@ cd <仓库目录>
 git remote add origin https://github.com/<你的用户名>/boardlens.git
 git push -u origin main
 ```
-
-> 本机没有全局 `git` 时，把 `git` 换成 `D:\DeepSeek\tools\PortableGit\cmd\git.exe`。
 
 6. 认证并推送。PortableGit 自带的 GCM 可能启动失败，推荐改用 Windows 凭据管理器 + PAT：
    ```powershell
