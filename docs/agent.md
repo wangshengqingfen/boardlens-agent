@@ -145,19 +145,19 @@ trace 不包含 API Key；但可能包含工程路径、位号、网络名，分
 | --- | --- | --- |
 | Qwen HTTP 请求体、鉴权、工具调用解析 | `python -m unittest tests.test_http_client -v`（本地 mock） | 通过 |
 | Agent 循环、非法参数、预算、trace | `python -m unittest tests.test_agent -v` | 通过 |
-| 真实 `qwen-plus` 体检 | `python -m boardlens agent "..." --project tests/fixtures/example --trace out/agent-trace.jsonl` | 待验证（需要 Key） |
+| 真实 `qwen-plus` 体检 | `python -m boardlens agent "..." --project tests/fixtures/example --trace out/agent-trace.jsonl` | 已跑通（2026-12-05，2229 tokens，1 次工具调用，stop final）；首轮回答误判 BOM 归并，修正提示词后待复跑 |
 | 真实 `qwen-plus` 改版 | 对比 `tests/fixtures/example` 与 `out/demo-v2` | 待验证（需要 Key） |
 
 真实调用通过后，把下面信息填上（不要写 Key）：
 
 ```text
-日期：
+日期：2026-12-05
 模型：qwen-plus
-命令：
-结果：成功 / 失败
-usage：prompt_tokens=... completion_tokens=... total_tokens=...
-trace：out/agent-trace.jsonl
-备注：
+命令：python -m boardlens agent "检查这个工程有没有 BOM 和网络问题" --project tests\fixtures\example
+结果：接口与工具调用成功；首轮回答把“3 行 BOM / 12 个位号”误判为严重归并异常，已修正 SYSTEM_PROMPT 与 scan 工具说明，待复跑
+usage：total_tokens=2229（截图未显示 prompt/completion 分项）
+trace：未启用（首轮未加 --trace）
+备注：Agent 实际只调用了 boardlens_scan，未调用 boardlens_review；确定性检查本身为 0 错误/0 警告/0 提示。
 ```
 
 ---
