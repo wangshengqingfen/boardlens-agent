@@ -13,7 +13,7 @@
 | 参赛赛道 | **AI Agent 赛道** |
 | 项目类型 | 硬件工程审查 Agent / 嘉立创EDA `.eprj3` 解析 / 工具调用 |
 | 使用模型 | 阿里云百炼 **Qwen**（`qwen-plus`，OpenAI 兼容接口，function calling） |
-| GitHub 仓库 | `https://github.com/<你的用户名>/boardlens` |
+| GitHub 仓库 | `https://github.com/wangshengqingfen/boardlens-agent` |
 | 演示视频 | `<视频链接>` |
 | 作者 | `<你的名字或昵称>` |
 | 身份 | 高中生 / 个人参赛 |
@@ -65,8 +65,8 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 
 ### 4.4 当前进度
 
-- 已完成：解析器、15 条规则、diff、三种报告、CLI、MCP server、Qwen 客户端、Agent 工具循环、trace、5 个案例、58 个测试、中文 README、规则/Agent/演示/报名文档、GitHub Actions 配置。
-- 待完成：GitHub 公开仓库推送、演示视频录制、报名立项。真实 `qwen-plus` 体检与改版对比均已跑通（3412 / 2870 tokens，trace 见 `docs/agent.md`）。
+- 已完成：解析器、15 条规则、diff、三种报告、CLI、MCP server、Qwen 客户端、Agent 工具循环、trace、5 个案例、58 个测试、中文 README、规则/Agent/演示/报名文档、GitHub Actions 配置；GitHub 公开仓库已推送（20+ 个提交）。
+- 待完成：演示视频录制、报名立项。真实 `qwen-plus` 体检与改版对比均已跑通（3412 / 2870 tokens，trace 见 `docs/agent.md`）。
 - 后续：规则抑制配置、设计变体、多板按板检查、原理图导线网络追踪。
 
 ---
@@ -84,7 +84,7 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 | MCP | initialize / tools/list / tools/call + stdio 子进程测试 | 通过 |
 | Qwen HTTP 协议 | 本地 OpenAI 兼容 mock：请求体、鉴权、工具调用、HTTP 错误 | 通过 |
 | 真实 `qwen-plus` 调用 | 体检与改版对比均已用真实 Key 跑通（2026-12-05，3412 / 2870 tokens，trace 见 `docs/agent.md`） | 通过 |
-| GitHub 公开仓库 + 持续提交 | 报名后创建，按周末迭代提交 | 待完成 |
+| GitHub 公开仓库 + 持续提交 | 已推送 Public 仓库（20+ 个提交），后续按周末迭代 | 通过（已推送） |
 | 演示视频 | 录屏：体检 → 改版对比 → Agent 工具调用 → 测试 | 待录制 |
 | 报名立项 | 赛事页面提交项目名与目标 | 待完成 |
 
@@ -126,15 +126,15 @@ git config core.sshCommand
 
 ## 7. 提交前检查清单
 
-- [ ] GitHub 仓库是 **Public**
-- [ ] README 是中文，包含安装、运行命令、5 个案例预期结果、目标验收表
+- [x] GitHub 仓库是 **Public**
+- [x] README 是中文，包含安装、运行命令、5 个案例预期结果、目标验收表
 - [ ] `python -m unittest discover -s tests -t .` 在干净 clone 上通过（58 个）
 - [ ] `python examples/run_cases.py` 输出 5/5
 - [x] 真实 `qwen-plus` 体检已跑通（2026-12-05，3412 tokens），trace 见 `docs/agent.md`
 - [x] 真实 `qwen-plus` 改版对比已跑通，trace 已保存
 - [ ] 视频里能看到 Agent 调用工具、给出结论，而不只是命令行工具
 - [ ] 没有提交 Key、token、个人隐私信息
-- [ ] 仓库有持续 Commit（不是最后一天一次性上传）
+- [x] 仓库有持续 Commit（不是最后一天一次性上传）
 - [ ] 演示视频可访问，标题/简介带 `#嘉立创EDA AI生态热身赛`
 - [ ] README 带话题 `#嘉立创EDA AI生态热身赛`
 - [ ] 报名页项目名、赛道、简介与实际仓库一致
