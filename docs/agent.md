@@ -19,7 +19,7 @@ BoardLens 只依赖标准库 `urllib` 调 HTTP，不装 SDK，也不把 Key 写�
 1. 打开 [阿里云百炼](https://bailian.console.aliyun.com/)，用阿里云账号登录。
 2. 按控制台提示完成**实名认证**。16 岁可以尝试；如果支付宝环节要求监护人，请让家长协助，**不要借用他人身份或账号**。
 3. 开通「模型服务」，确认 `qwen-plus` 可用；如果页面提示需要开通，按提示操作。
-4. 在「API-KEY」页面创建一个 Key，复制保存。Key 只显示一次。
+4. 在「API-KEY」页面（<https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key>）点「创建 API Key」，归属账号选**阿里云账号（主账号）**、业务空间选**默认业务空间**、权限选**全部**。创建成功后完整 Key **只显示一次**，立即复制保存；关闭弹窗后列表只显示脱敏值，没保存就只能重置或新建。也可以从控制台顶部「管理」→「API Key」进入。
 5. 打开百炼控制台的「费用与成本」→「免费额度」（必须在北京地域），确认 `qwen-plus` 的剩余额度、到期时间，并打开右侧的「免费额度用完即停」开关。直达链接：<https://bailian.console.aliyun.com/cn-beijing/costing-balance/free-quota>。开关在 `qwen-plus` 这一行的最右侧「操作」列；表格太宽时向右滚动，或用页面顶部搜索框输入 `qwen-plus` 定位。也可以点页面右上角「批量设置」→「批量开启」，勾选 `qwen-plus` 后确认。不要开启无关的付费服务。
 
 > 「免费额度」是首次开通百炼自动发放的新人额度；「资源包」是另外购买的抵扣包，两者不是一回事。阿里云的「费用与成本」总入口（<https://billing-cost.console.aliyun.com/home>）看的是余额和账单，免费额度余量要到上面的百炼「免费额度」页看。
