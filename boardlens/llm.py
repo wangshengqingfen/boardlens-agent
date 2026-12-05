@@ -43,6 +43,38 @@ def _usage_dict(usage: Any) -> dict[str, int]:
     return result
 
 
+def _http_error_message(status: int, detail: str) -> str:
+    """把服务端错误转成用户能照着做的提示，而不是只抛原始 JSON。"""
+    code = ""
+    message = ""
+    try:
+        payload = json.loads(detail)
+        error = payload.get("error") if isinstance(payload, dict) else None
+        if isinstance(error, dict):
+            code = str(error.get("code") or "")
+            message = str(error.get("message") or "")
+    except json.JSONDecodeError:
+        pass
+
+    lowered = message.lower()
+    if code == "Arrearage" or "account is in good standing" in lowered:
+        return (
+            "阿里云账号欠费或未结清，模型接口已拒绝访问。"
+            "请到费用中心查看并结清欠款：https://billing-cost.console.aliyun.com/home 。"
+            "免费额度不等于不会欠费；如仍有免费额度，请确认账号没有其他未付账单。"
+        )
+    if code == "AllocationQuota.FreeTierOnly":
+        return (
+            "免费额度已用完，且「免费额度用完即停」已开启，接口拒绝继续调用。"
+            "请充值、换用有额度的模型，或关闭该开关（关闭后会按量计费）。"
+        )
+    if status == 401:
+        return f"模型接口鉴权失败（HTTP 401）：{message or detail[:300]}。请检查 DASHSCOPE_API_KEY。"
+    if status == 429:
+        return f"模型接口限流或额度受限（HTTP 429）：{message or detail[:300]}。请稍后重试或检查额度。"
+    return f"模型接口返回 HTTP {status}：{message or detail[:600]}"
+
+
 class QwenClient:
     """OpenAI 兼容的 Qwen 客户端。
 
@@ -128,7 +160,7 @@ class QwenClient:
             detail = exc.read().decode("utf-8", errors="replace")[:1200]
             code = exc.code
             exc.close()
-            raise LLMError(f"模型接口返回 HTTP {code}：{detail}") from exc
+            raise LLMError(_http_error_message(code, detail)) from exc
         except urllib.error.URLError as exc:
             raise LLMError(f"无法连接模型接口：{exc.reason}") from exc
         except TimeoutError as exc:

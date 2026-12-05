@@ -148,5 +148,21 @@ class HttpTransportTests(unittest.TestCase):
         self.assertIn("HTTP 401", str(ctx.exception))
         self.assertIn("invalid api key", str(ctx.exception))
 
+    def test_arrearage_error_is_actionable(self) -> None:
+        self.server.status = 400
+        self.server.response = {
+            "error": {
+                "message": "Access denied, please make sure your account is in good standing.",
+                "type": "Arrearage",
+                "code": "Arrearage",
+            }
+        }
+        with self.assertRaises(LLMError) as ctx:
+            self.client().chat([{"role": "user", "content": "你好"}])
+        text = str(ctx.exception)
+        self.assertIn("欠费", text)
+        self.assertIn("billing-cost.console.aliyun.com", text)
+        self.assertNotIn('"code"', text)
+
 if __name__ == "__main__":
     unittest.main()

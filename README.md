@@ -219,7 +219,7 @@ python examples/run_cases.py
 python -m unittest discover -s tests -t . -v
 ```
 
-当前共 **57 个测试**，覆盖：
+当前共 **58 个测试**，覆盖：
 
 - 记录格式解析（`outer||inner|`、空 inner、多文档、索引文件）
 - 官方样例的图页/PCB/元件/网络/BOM 数量与器件合并
@@ -345,7 +345,7 @@ boardlens/
 | --- | --- | --- |
 | 解析官方 `.eprj3` 样例 | `python -m boardlens scan tests/fixtures/example` 输出 3 图页 / 1 PCB / 12 元件 / 2 网络 | 通过 |
 | 工程体检规则可触发 | 5 个案例覆盖 BOM004、NET001、NET002、diff | 通过（5/5） |
-| 单元/集成测试 | `python -m unittest discover -s tests -t . -v` | 通过（57 个） |
+| 单元/集成测试 | `python -m unittest discover -s tests -t . -v` | 通过（58 个） |
 | CLI 可用 | `scan` / `review` / `diff` / `mcp` / `agent` 五个子命令 | 通过（agent 用 mock 模型测试） |
 | 报告格式 | Markdown / HTML / JSON 三种输出 | 通过 |
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` 返回 2 | 通过 |
@@ -362,7 +362,7 @@ boardlens/
 
 - [x] 中文 README（安装、运行命令、案例预期结果、验收表）
 - [x] 至少 3 个可运行测试案例（实际 5 个）
-- [x] 自动化测试（57 个，unittest）
+- [x] 自动化测试（58 个，unittest）
 - [x] 演示用的真实 `.eprj3` 样例
 - [x] Qwen function calling Agent + 可复现 trace
 - [x] 成本上限与只读安全边界

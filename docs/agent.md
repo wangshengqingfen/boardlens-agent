@@ -146,7 +146,7 @@ trace 不包含 API Key；但可能包含工程路径、位号、网络名，分
 | Qwen HTTP 请求体、鉴权、工具调用解析 | `python -m unittest tests.test_http_client -v`（本地 mock） | 通过 |
 | Agent 循环、非法参数、预算、trace | `python -m unittest tests.test_agent -v` | 通过 |
 | 真实 `qwen-plus` 体检 | `python -m boardlens agent "..." --project tests/fixtures/example --trace out/agent-trace.jsonl` | 通过（2026-12-05，qwen-plus，3412 tokens，1 次工具调用，stop final） |
-| 真实 `qwen-plus` 改版 | 对比 `tests/fixtures/example` 与 `out/demo-v2` | 待验证（需要 Key） |
+| 真实 `qwen-plus` 改版 | 对比 `tests/fixtures/example` 与 `out/demo-v2` | 待验证（2026-12-05 首次尝试返回 HTTP 400 `Arrearage`，需先结清账号欠费） |
 
 真实调用通过后，把下面信息填上（不要写 Key）：
 
@@ -168,6 +168,7 @@ trace：out/agent-trace.jsonl（第 1 次 1186+25，第 2 次 1910+291）
 | --- | --- | --- |
 | `未设置 DASHSCOPE_API_KEY` | 环境变量没设或新开了终端 | 重新执行第 3 节 |
 | `模型接口返回 HTTP 401` | Key 错误/过期/没开通百炼 | 到百炼控制台重新创建 Key |
+| `阿里云账号欠费或未结清` | 账号有未付账单/余额不足（`code=Arrearage`） | 到 https://billing-cost.console.aliyun.com/home 结清；免费额度不等于不会欠费 |
 | `模型接口返回 HTTP 429` | 免费额度用完或并发限制 | 看控制台额度；降低频率；必要时充值 |
 | `模型接口超时` | 网络不稳 | 重试；调大 `BOARDLENS_TIMEOUT`；换网络 |
 | `模型返回没有 choices` | 接口返回格式异常/模型不支持 | 换 `qwen-plus`；检查 `DASHSCOPE_BASE_URL` |

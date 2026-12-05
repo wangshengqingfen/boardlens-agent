@@ -61,11 +61,11 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 - **改版影响分类**：不是文本 diff，而是按位号/焊盘网络比较，能识别“网络改名但引脚集合不变”。
 - **成本可控**：`max_tokens`、轮数、工具次数、总 token 四道上限；只发摘要，不发整工程。
 - **只读安全**：模型没有写文件工具，不能改工程。
-- **可验证**：5 个案例 + 57 个测试，其中 Agent/HTTP 用脚本化 FakeModel 和本地 OpenAI 兼容 mock 覆盖。
+- **可验证**：5 个案例 + 58 个测试，其中 Agent/HTTP 用脚本化 FakeModel 和本地 OpenAI 兼容 mock 覆盖。
 
 ### 4.4 当前进度
 
-- 已完成：解析器、15 条规则、diff、三种报告、CLI、MCP server、Qwen 客户端、Agent 工具循环、trace、5 个案例、57 个测试、中文 README、规则/Agent/演示/报名文档、GitHub Actions 配置。
+- 已完成：解析器、15 条规则、diff、三种报告、CLI、MCP server、Qwen 客户端、Agent 工具循环、trace、5 个案例、58 个测试、中文 README、规则/Agent/演示/报名文档、GitHub Actions 配置。
 - 待完成：真实 `qwen-plus` 改版对比、GitHub 公开仓库推送、演示视频录制、报名立项。体检已于 2026-12-05 用真实 Key 跑通（3412 tokens，trace 见 `docs/agent.md`）。
 - 后续：规则抑制配置、设计变体、多板按板检查、原理图导线网络追踪。
 
@@ -77,7 +77,7 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 | --- | --- | --- |
 | 解析官方 `.eprj3` 样例 | `python -m boardlens scan tests/fixtures/example` 输出 3 图页 / 1 PCB / 12 元件 / 2 网络 | 通过 |
 | 工程体检规则可触发 | 5 个案例覆盖 BOM004、NET001、NET002、diff | 通过（5/5） |
-| 自动化测试 | `python -m unittest discover -s tests -t . -v` | 通过（57 个） |
+| 自动化测试 | `python -m unittest discover -s tests -t . -v` | 通过（58 个） |
 | CLI | `scan` / `review` / `diff` / `mcp` / `agent` | 通过（agent 用 mock 模型测试） |
 | 报告格式 | Markdown / HTML / JSON | 通过 |
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` 返回 2 | 通过 |
@@ -138,7 +138,7 @@ git push
 
 - [ ] GitHub 仓库是 **Public**
 - [ ] README 是中文，包含安装、运行命令、5 个案例预期结果、目标验收表
-- [ ] `python -m unittest discover -s tests -t .` 在干净 clone 上通过（57 个）
+- [ ] `python -m unittest discover -s tests -t .` 在干净 clone 上通过（58 个）
 - [ ] `python examples/run_cases.py` 输出 5/5
 - [x] 真实 `qwen-plus` 体检已跑通（2026-12-05，3412 tokens），trace 见 `docs/agent.md`
 - [ ] 真实 `qwen-plus` 改版对比已跑通，trace 已保存
