@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """BoardLens 一键配置与启动。
 
-双击 start.cmd，或在仓库根目录运行：
+双击 run.cmd，或在仓库根目录运行：
     python start.py
 
 常用：
