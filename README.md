@@ -423,7 +423,8 @@ boardlens/
 | MCP 接入 | initialize / tools/list / tools/call + stdio 子进程测试 | 通过 |
 | Qwen HTTP 协议 | 本地 OpenAI 兼容 mock：请求体、鉴权、工具调用、HTTP 错误 | 通过 |
 | 真实 `qwen-plus` 调用 | 体检与改版对比均已用真实 Key 跑通（2026-12-05，3412 / 2870 tokens，trace 见 `docs/agent.md`） | 通过 |
-| GitHub 公开仓库 + 持续提交 | 已推送 Public 仓库（20+ 个提交），后续按周末迭代 | 通过（已推送） |
+| 一键配置与启动 | 双击 `run.cmd`，或 `python start.py --check` 通过 | 通过 |
+| GitHub 公开仓库 + 持续提交 | 已推送 Public 仓库（31 个提交），后续按周末迭代 | 通过（已推送） |
 | 演示视频 | 录屏：体检 → 改版对比 → Agent 工具调用 → 测试 | 待录制 |
 | 报名立项 | 赛事页面提交项目名与目标 | 待完成 |
 
@@ -436,6 +437,7 @@ boardlens/
 - [x] 自动化测试（58 个，unittest）
 - [x] 演示用的真实 `.eprj3` 样例
 - [x] Qwen function calling Agent + 可复现 trace
+- [x] 一键配置与启动（`run.cmd` / `start.py`）
 - [x] 成本上限与只读安全边界
 - [ ] GitHub 公开仓库（报名后创建）
 - [x] 真实 `qwen-plus` 体检（2026-12-05，3412 tokens，trace 见 `docs/agent.md`）
