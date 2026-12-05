@@ -101,10 +101,12 @@ BoardLens 先做“解析”，再做“规则”，最后做“输出”：
 5. 在本地仓库推送：
 
 ```powershell
-cd D:\DeepSeek\boardlens
-D:\DeepSeek\tools\PortableGit\cmd\git.exe remote add origin https://github.com/<你的用户名>/boardlens.git
-D:\DeepSeek\tools\PortableGit\cmd\git.exe push -u origin main
+cd <仓库目录>
+git remote add origin https://github.com/<你的用户名>/boardlens.git
+git push -u origin main
 ```
+
+> 本机没有全局 `git` 时，把 `git` 换成 `D:\DeepSeek\tools\PortableGit\cmd\git.exe`。
 
 6. 如果弹出登录窗口，按提示在浏览器授权 GitHub；不要把手机关掉。
 7. 推送成功后，打开仓库确认：
@@ -114,9 +116,9 @@ D:\DeepSeek\tools\PortableGit\cmd\git.exe push -u origin main
 8. 把仓库地址替换进 README 的 `git clone <你的仓库地址>`，再提交一次：
 
 ```powershell
-D:\DeepSeek\tools\PortableGit\cmd\git.exe add README.md
-D:\DeepSeek\tools\PortableGit\cmd\git.exe commit -m "docs: add repository URL"
-D:\DeepSeek\tools\PortableGit\cmd\git.exe push
+git add README.md
+git commit -m "docs: add repository URL"
+git push
 ```
 
 9. 录视频（见 `docs/demo.md`），上传后把链接填到提交页。

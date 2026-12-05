@@ -10,9 +10,11 @@
 
 ```powershell
 chcp 65001
-cd D:\DeepSeek\boardlens
-$py = "C:\Users\Administrator\AppData\Local\Programs\Python\Python314\python.exe"
+cd <仓库目录>
+$py = "python"
 ```
+
+> 如果 `python` 打开应用商店，把 `$py` 改成你的 Python 完整路径，例如 `C:\Python312\python.exe`。
 
 建议：
 
