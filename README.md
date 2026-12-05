@@ -1,4 +1,4 @@
-# BoardLens Agent（板鉴智能体）
+﻿# BoardLens Agent（板鉴智能体）
 
 > 先让工具把事实查清楚，再让模型把话说清楚。
 
@@ -424,7 +424,7 @@ boardlens/
 | Qwen HTTP 协议 | 本地 OpenAI 兼容 mock：请求体、鉴权、工具调用、HTTP 错误 | 通过 |
 | 真实 `qwen-plus` 调用 | 体检与改版对比均已用真实 Key 跑通（2026-12-05，3412 / 2870 tokens，trace 见 `docs/agent.md`） | 通过 |
 | 一键配置与启动 | 双击 `run.cmd`，或 `python start.py --check` 通过 | 通过 |
-| GitHub 公开仓库 + 持续提交 | 已推送 Public 仓库（31 个提交），后续按周末迭代 | 通过（已推送） |
+| GitHub 公开仓库 + 持续提交 | 已推送 Public 仓库（30+ 个提交），后续按周末迭代 | 通过（已推送） |
 | 演示视频 | 录屏：体检 → 改版对比 → Agent 工具调用 → 测试 | 待录制 |
 | 报名立项 | 赛事页面提交项目名与目标 | 待完成 |
 

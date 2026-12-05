@@ -1,4 +1,4 @@
-# 报名与提交资料（AI Agent 赛道）
+﻿# 报名与提交资料（AI Agent 赛道）
 
 > 用途：复制到赛事报名页 / 提交页。带 `<...>` 的内容请在提交前替换成真实信息。
 > 赛事官网：https://oshwhub.com/activities/ai-hardware-tool-ecosystem
@@ -65,7 +65,7 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 
 ### 4.4 当前进度
 
-- 已完成：解析器、15 条规则、diff、三种报告、CLI、MCP server、Qwen 客户端、Agent 工具循环、trace、5 个案例、58 个测试、中文 README、规则/Agent/演示/报名文档、GitHub Actions 配置、一键配置启动（`run.cmd` / `start.py`）；GitHub 公开仓库已推送（31 个提交）。
+- 已完成：解析器、15 条规则、diff、三种报告、CLI、MCP server、Qwen 客户端、Agent 工具循环、trace、5 个案例、58 个测试、中文 README、规则/Agent/演示/报名文档、GitHub Actions 配置、一键配置启动（`run.cmd` / `start.py`）；GitHub 公开仓库已推送（30+ 个提交）。
 - 待完成：演示视频录制、报名立项。真实 `qwen-plus` 体检与改版对比均已跑通（3412 / 2870 tokens，trace 见 `docs/agent.md`）。
 - 后续：规则抑制配置、设计变体、多板按板检查、原理图导线网络追踪。
 
