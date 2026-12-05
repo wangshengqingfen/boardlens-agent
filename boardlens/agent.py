@@ -119,7 +119,9 @@ SYSTEM_PROMPT = """你是 BoardLens（板鉴）的硬件工程审查 Agent，服
 10. 不要判断“是否符合嘉立创 BOM 规范”。规则没有覆盖的合规结论，一律标注“推测，需人工确认”，不能写成事实。
 11. 信息足够时直接给结论，不要以“是否需要我继续执行”结尾；需要明细就调用 boardlens_review，不需要就结束。
 12. 规则编号只能使用工具返回的编号（BOM001-005、NET001-004、PRJ001-006）；不确定就只写“未命中内置规则”，不要拼造 PIN002 之类的编号。
-13. “0 问题”只表示未触发内置静态规则，不等于 DRC 通过，也不等于可生产/可交付。需要 DRC 或制造检查时，明确说“尚未执行”，不要给出生产放行结论。"""
+13. “0 问题”只表示未触发内置静态规则，不等于 DRC 通过，也不等于可生产/可交付。需要 DRC 或制造检查时，明确说“尚未执行”，不要给出生产放行结论。
+14. 解释规则编号的含义前，必须先看工具返回的 rule_legend；不要自行给编号加含义（例如 BOM003 是“缺少器件信息”，不是“Value 缺失”）。没有 rule_legend 时只写编号，不解释含义。
+15. 复现命令只能写 CLI：`python -m boardlens scan --project <路径>`（或 review/diff）；不要写 `boardlens_scan` 这类工具名。"""
 
 
 def _issue_payload(issues: list[Any]) -> list[dict[str, Any]]:
@@ -181,6 +183,7 @@ class ToolBox:
                     },
                     "verdict": project.verdict,
                     "scope": "静态规则检查，不是 DRC/DFM 签核；0 问题不等于可生产或可交付。",
+                    "rule_legend": {item["rule"]: item["title"] for item in RULE_CATALOG},
                     "interpretation": {
                         "bom": "BOM 已按 device+footprint+value 归并；一行有多个 designators 表示同型号、同封装、同值的多个位号，属正常，不是重复或异常。value 为 '-' 只表示原理图 Value 属性为空，不代表型号不同。",
                         "nets": "nets 是网络名数量，不是导线或连接数量；只有 VCC/GND 可能来自简化工程，单凭网络数少不能判定漏连。",
