@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -27,7 +28,8 @@ REPORT = ROOT / "out" / "report.html"
 DIFF = ROOT / "out" / "diff.md"
 TRACE = ROOT / "out" / "agent-trace.jsonl"
 VIDEO = ROOT / "out" / "screen-raw.mp4"
-FFMPEG = Path(r"C:\ffmpeg\bin\ffmpeg.exe")
+_ffmpeg = shutil.which("ffmpeg")
+FFMPEG = Path(_ffmpeg) if _ffmpeg else Path(r"C:\ffmpeg\bin\ffmpeg.exe")
 
 AGENT_QUESTION = (
     "对比旧版 tests/fixtures/example 和新版 out/demo-v2，"

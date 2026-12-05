@@ -111,7 +111,36 @@ boardlens --version
 
 ## 5. 快速开始
 
-### 一条命令跑完（推荐）
+### 一键配置与启动（推荐）
+
+Windows 双击：
+
+```text
+run.cmd
+```
+
+或者在仓库根目录：
+
+```powershell
+python start.py
+```
+
+它会自动：
+
+1. 检查 Python 3.10+、项目文件、ffmpeg
+2. 检测 `DASHSCOPE_API_KEY`；没有就现场提示粘贴，并可保存到当前 Windows 用户环境变量
+3. 依次运行 `scan`、`review`、`diff`、`agent`（没有 Key 时自动跳过 Agent）
+4. 生成 `out/report.html`、`out/diff.md` 和 Agent trace
+
+常用参数：
+
+```powershell
+python start.py --check      # 只检查环境与离线功能，不消耗 token
+python start.py --record     # 配置后直接录演示视频，每步按 Enter
+python start.py --no-agent   # 只跑离线功能
+```
+
+### 只跑演示（不配置）
 
 ```powershell
 python demo.py
@@ -347,6 +376,8 @@ boardlens/
 │  ├─ voiceover.md
 │  └─ submission.md
 ├─ demo.py            # 一键演示 / 自动录屏
+├─ start.py           # 一键配置：检查环境、可选保存 Key、启动 demo
+├─ run.cmd            # Windows 双击入口
 ├─ pyproject.toml
 ├─ LICENSE
 └─ README.md
