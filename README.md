@@ -357,6 +357,7 @@ python examples/run_cases.py
 
 - [Agent 使用与成本控制](docs/agent.md)：模型服务商切换、Qwen 开通、trace、预算、验证记录。
 - [规则说明](docs/rules.md)：每条规则查什么、怎么判、为什么会误报。
+- [与嘉立创生态对齐建议](docs/strategy.md)：公开信号、产品定位、三阶段路线图、边界。
 - [演示视频脚本](docs/demo.md)：录屏分镜和旁白。
 - [报名与提交资料](docs/submission.md)：报名页可复制的项目简介、目标验收表、推送步骤。
 
