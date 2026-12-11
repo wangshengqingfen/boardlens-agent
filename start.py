@@ -2,11 +2,12 @@
 """BoardLens 一键配置与启动。
 
 双击 run.cmd，或在仓库根目录运行：
-    python start.py
+    python start.py              # 默认打开本地 Web 界面 BoardLens Studio
 
 常用：
     python start.py --check      # 只检查环境与离线功能，不调用模型
-    python start.py --record     # 配置后直接录演示视频（每步按 Enter）
+    python start.py --demo       # 运行命令行演示
+    python start.py --record     # 命令行演示并录屏（每步按 Enter）
     python start.py --no-agent   # 只跑离线功能
 """
 
@@ -58,7 +59,7 @@ def _detect_provider() -> str:
         return "qwen"
     if os.environ.get("OPENAI_API_KEY", "").strip():
         return "openai"
-    return "qwen"
+    return "deepseek"
 
 
 def _configure_stdout() -> None:
@@ -198,6 +199,8 @@ def _run(args: list[str], *, title: str = "") -> int:
 def _check_files() -> bool:
     required = [
         ROOT / "boardlens",
+        ROOT / "boardlens" / "studio.py",
+        ROOT / "boardlens" / "studio_assets" / "index.html",
         ROOT / "tests" / "fixtures" / "example",
         ROOT / "demo.py",
         ROOT / "examples" / "make_demo_variant.py",
@@ -277,7 +280,7 @@ def _check(provider: str) -> int:
     if _has_key(provider):
         print("Agent 未在 check 中自动调用（会消耗 token）；直接运行 python start.py 即可验证。", flush=True)
     else:
-        print("设置 Key 后运行 python start.py，Agent 步骤会自动启用。", flush=True)
+        print("设置 Key 后运行 python start.py，会打开 Studio，Agent 页可直接使用。", flush=True)
     return 0
 
 
@@ -297,7 +300,11 @@ def _run_demo(record: bool, no_agent: bool, wait: bool, pause: float, provider: 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="BoardLens 一键配置与启动")
     parser.add_argument("--check", action="store_true", help="只检查环境与离线功能")
-    parser.add_argument("--record", action="store_true", help="录演示视频（每步按 Enter）")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--ui", action="store_true", help="打开本地 Web 界面（默认）")
+    mode.add_argument("--demo", action="store_true", help="运行命令行演示")
+    parser.add_argument("--record", action="store_true", help="命令行演示并录屏（每步按 Enter）")
+    parser.add_argument("--project", default="tests/fixtures/example", help="Web 界面默认工程")
     parser.add_argument("--no-agent", action="store_true", help="不调用模型")
     parser.add_argument(
         "--provider",
@@ -319,10 +326,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         return _check(provider)
 
+    ui_mode = not args.demo and not args.record
     print(f"BoardLens Agent（板鉴智能体）一键启动 · {PROVIDER_LABELS.get(provider, provider)}", flush=True)
     print("=" * 48, flush=True)
 
-    if not args.no_agent and not _has_key(provider):
+    if not ui_mode and not args.no_agent and not _has_key(provider):
         if not requested_provider:
             provider = _choose_provider(provider)
             os.environ["BOARDLENS_PROVIDER"] = provider
@@ -331,6 +339,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.record and not _ffmpeg_path():
         _warn("未找到 ffmpeg，本次不录屏；先安装 ffmpeg 再运行 --record")
         args.record = False
+
+    if ui_mode:
+        if not _has_key(provider):
+            print("未配置 Key：Web 界面仍可体检/报告/对比；Agent 页可临时填入 Key。", flush=True)
+        else:
+            print("Key 已就绪：Web 界面可直接运行完整功能（含 Agent）。", flush=True)
+        print(f"正在打开 BoardLens Studio，默认工程：{args.project}", flush=True)
+        return subprocess.run(
+            [PY, "-m", "boardlens", "ui", "--project", args.project, "--provider", provider],
+            cwd=ROOT,
+        ).returncode
 
     if args.no_agent:
         print("已选择离线模式：scan / review / diff 可用，Agent 跳过。", flush=True)

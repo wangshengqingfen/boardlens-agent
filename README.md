@@ -8,7 +8,7 @@
 
 BoardLens Agent 是一个面向嘉立创EDA专业版 `.eprj3` 工程的**工程审查智能体**。它把“解析工程、跑规则、对比改版”做成确定性工具，再让模型通过 function calling 选择工具、解释结果、排出修复优先级。工具层零第三方依赖、可离线运行；模型层只负责“理解和表达”，不接触文件写入。
 
-模型层兼容任何 OpenAI Chat Completions 接口：默认阿里云百炼 Qwen，也可以切换 DeepSeek、OpenAI、本地 Ollama/vLLM/LM Studio，或自填一个兼容地址。换模型不需要改代码，只改环境变量或 `--provider`。
+模型层兼容任何 OpenAI Chat Completions 接口：CLI 默认阿里云百炼 Qwen；Studio 在没有配置 Key 时默认选中 DeepSeek，也可以在界面里切回 Qwen、OpenAI、本地 Ollama/vLLM/LM Studio，或自填一个兼容地址。换模型不需要改代码，只改环境变量或 `--provider`。
 
 ---
 
@@ -61,6 +61,7 @@ out/agent-trace.jsonl（完整对话与工具结果）
 
 | 能力 | 命令 | 说明 |
 | --- | --- | --- |
+| 本地 Web 界面 | `boardlens ui` | BoardLens Studio：体检、问题、BOM、改版、Agent、报告，浏览器里点选 |
 | 自然语言体检 | `boardlens agent "..."` | 模型选择工具并解释；需要任一兼容服务的 Key |
 | 工程体检 | `boardlens scan` | 图页/PCB/元件/网络/BOM 统计 + 主要问题 |
 | 完整体检报告 | `boardlens review` | Markdown / HTML / JSON，可写入文件 |
@@ -127,20 +128,41 @@ run.cmd
 python start.py
 ```
 
-它会自动：
+它会自动检查 Python 3.10+、项目文件、ffmpeg，然后**打开本地 Web 界面**：
 
-1. 检查 Python 3.10+、项目文件、ffmpeg
-2. 检测模型 Key；没有就现场提示粘贴，并可保存到当前 Windows 用户环境变量。默认 Qwen，也可用 `--provider deepseek|openai|ollama|custom` 切换
-3. 依次运行 `scan`、`review`、`diff`、`agent`（没有 Key 时自动跳过 Agent）
-4. 生成 `out/report.html`、`out/diff.md` 和 Agent trace
+```text
+http://127.0.0.1:8765/
+```
+
+![BoardLens Studio 界面](docs/images/studio.png)
+
+界面里可以：
+
+1. 输入或选择 `.eprj3` 工程，点「开始体检」
+2. 看概览、问题清单、BOM、图页/PCB
+3. 输入旧版/新版路径，做改版影响对比
+4. 在 Agent 页选服务商、填 Key（也可用环境变量），让它解释问题
+5. 生成并下载 HTML / Markdown / JSON 报告
+
+没有配置 Key 时默认选中 DeepSeek；也可以在 `run.cmd` 后面加 `--provider qwen`，或直接在界面里切换服务商。Key 可以现场填，也可以提前放到环境变量里。
 
 常用参数：
 
 ```powershell
 python start.py --check      # 只检查环境与离线功能，不消耗 token
-python start.py --record     # 配置后直接录演示视频，每步按 Enter
+python start.py --demo       # 不开界面，跑命令行演示
+python start.py --record     # 命令行演示并录屏，每步按 Enter
 python start.py --no-agent   # 只跑离线功能
+python start.py --project D:\path\to\your.eprj3
 ```
+
+也可以只启动界面：
+
+```powershell
+python -m boardlens ui --project tests/fixtures/example --port 8765
+```
+
+`--host` 默认 `127.0.0.1`，只监听本机；`--port 0` 会自动选空闲端口；`--no-browser` 不自动打开浏览器。
 
 ### 只跑演示（不配置）
 
@@ -329,7 +351,7 @@ python examples/run_cases.py
 python -m unittest discover -s tests -t . -v
 ```
 
-当前共 **63 个测试**，覆盖：
+当前共 **70 个测试**，覆盖：
 
 - 记录格式解析（`outer||inner|`、空 inner、多文档、索引文件）
 - 官方样例的图页/PCB/元件/网络/BOM 数量与器件合并
@@ -337,6 +359,7 @@ python -m unittest discover -s tests -t . -v
 - Markdown / HTML / JSON 报告
 - 改版 diff：值变化、位号重命名、网络改名、无差异
 - MCP：initialize、tools/list、scan/review 调用、未知工具、stdio 子进程
+- 本地 Web UI：`/api/state`、静态文件、scan/review/diff、非法工程、无 Key 的 Agent 错误
 - CLI：scan JSON、review 写文件、`--fail-on`、`--fail-on-change`、错误路径
 - Agent：工具选择、非法参数、max_steps、max_tool_calls、token 预算、trace、CLI 错误路径
 - 模型客户端：Qwen/DeepSeek/OpenAI/Ollama 配置、请求体、响应解析、HTTP 错误、本地 HTTP mock 端到端
@@ -400,7 +423,9 @@ boardlens/
 │  ├─ llm.py         # OpenAI 兼容 HTTP 客户端（Qwen/DeepSeek/OpenAI/Ollama）
 │  ├─ agent.py       # 工具定义、Agent 循环、trace、成本上限
 │  ├─ mcp.py         # MCP stdio server（JSON-RPC 2.0）
-│  └─ cli.py         # scan / review / diff / mcp / agent
+│  ├─ studio.py      # 本地 Web 界面后端（http.server）
+│  ├─ studio_assets/ # 单页 HTML / CSS / JS，无前端依赖
+│  └─ cli.py         # scan / review / diff / agent / mcp / ui
 ├─ tests/
 │  ├─ fixtures/example/   # 官方 .eprj3 样例
 │  ├─ helpers.py
@@ -408,7 +433,8 @@ boardlens/
 │  ├─ test_integration.py
 │  ├─ test_llm.py
 │  ├─ test_agent.py
-│  └─ test_http_client.py
+│  ├─ test_http_client.py
+│  └─ test_studio.py
 ├─ examples/
 │  ├─ run_cases.py
 │  └─ make_demo_variant.py
@@ -417,10 +443,11 @@ boardlens/
 │  ├─ rules.md
 │  ├─ demo.md
 │  ├─ voiceover.md
-│  └─ submission.md
-├─ demo.py            # 一键演示 / 自动录屏
-├─ start.py           # 一键配置：检查环境、可选保存 Key、启动 demo
-├─ run.cmd            # Windows 双击入口
+│  ├─ submission.md
+│  └─ images/studio.png
+├─ demo.py            # 命令行演示 / 自动录屏
+├─ start.py           # 一键配置：默认打开 Studio，--demo 跑命令行演示
+├─ run.cmd            # Windows 双击入口（默认打开 Studio）
 ├─ pyproject.toml
 ├─ LICENSE
 └─ README.md
@@ -459,8 +486,8 @@ boardlens/
 | --- | --- | --- |
 | 解析官方 `.eprj3` 样例 | `python -m boardlens scan tests/fixtures/example` 输出 3 图页 / 1 PCB / 12 元件 / 2 网络 | 通过 |
 | 工程体检规则可触发 | 5 个案例覆盖 BOM004、NET001、NET002、diff | 通过（5/5） |
-| 单元/集成测试 | `python -m unittest discover -s tests -t . -v` | 通过（63 个） |
-| CLI 可用 | `scan` / `review` / `diff` / `mcp` / `agent` 五个子命令 | 通过（agent 用 mock 模型测试） |
+| 单元/集成测试 | `python -m unittest discover -s tests -t . -v` | 通过（70 个） |
+| CLI 可用 | `scan` / `review` / `diff` / `mcp` / `agent` / `ui` 六个子命令 | 通过（agent 用 mock 模型测试） |
 | 报告格式 | Markdown / HTML / JSON 三种输出 | 通过 |
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` 返回 2 | 通过 |
 | MCP 接入 | initialize / tools/list / tools/call + stdio 子进程测试 | 通过 |
@@ -468,9 +495,10 @@ boardlens/
 | OpenAI HTTP 协议 | 本地 mock：请求体、鉴权、工具调用、HTTP 错误 | 通过 |
 | 真实 `qwen-plus` 调用 | 体检与改版对比均已用真实 Key 跑通（2026-12-05，3412 / 2870 tokens，trace 见 `docs/agent.md`） | 通过 |
 | 一键配置与启动 | 双击 `run.cmd`，或 `python start.py --check` 通过 | 通过 |
+| 本地 Web 界面 | `python -m boardlens ui` 打开 Studio，体检/改版/Agent/报告可用 | 通过（API 测试 + 无头浏览器渲染） |
 | GitHub 公开仓库 + 持续提交 | 已推送 Public 仓库（30+ 个提交），后续按周末迭代 | 通过（已推送） |
 | 演示视频 | 录屏：体检 → 改版对比 → Agent 工具调用 → 测试 | 待录制 |
-| 报名立项 | 赛事页面提交项目名与目标 | 待完成 |
+| 报名立项 | 已提交并通过审核 | 通过 |
 
 ---
 
@@ -478,17 +506,18 @@ boardlens/
 
 - [x] 中文 README（安装、运行命令、案例预期结果、验收表）
 - [x] 至少 3 个可运行测试案例（实际 5 个）
-- [x] 自动化测试（63 个，unittest）
+- [x] 自动化测试（70 个，unittest）
 - [x] 演示用的真实 `.eprj3` 样例
 - [x] Qwen function calling Agent + 可复现 trace
 - [x] 一键配置与启动（`run.cmd` / `start.py`）
+- [x] 本地 Web 界面 BoardLens Studio（体检/改版/Agent/报告）
 - [x] 成本上限与只读安全边界
-- [ ] GitHub 公开仓库（报名后创建）
+- [x] GitHub 公开仓库（<https://github.com/wangshengqingfen/boardlens-agent>）
 - [x] 真实 `qwen-plus` 体检（2026-12-05，3412 tokens，trace 见 `docs/agent.md`）
 - [x] 真实 `qwen-plus` 改版对比（`old` / `new` 两版工程）
 - [ ] 演示视频（平台不限）
-- [ ] README / 视频带话题 `#嘉立创EDA AI生态热身赛`
-- [ ] 从启动起持续 Commit/PR，不临截止一次性上传
+- [x] README 带话题 `#嘉立创EDA AI生态热身赛`（视频待录制）
+- [x] 从启动起持续 Commit/PR（已推送 30+ 个提交）
 
 ---
 

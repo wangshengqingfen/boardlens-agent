@@ -14,6 +14,7 @@ from .diff import diff_projects, render_json as render_diff_json, render_markdow
 from .mcp import run_server
 from .parser import ParseError, load_project
 from .report import render_html, render_json, render_markdown, summary_text
+from .studio import run_server as run_studio_server
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -48,6 +49,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     mcp = sub.add_parser("mcp", help="启动 MCP stdio server")
     mcp.add_argument("--project", help="默认工程路径，工具调用时可省略 project 参数")
+
+    ui = sub.add_parser("ui", help="启动本地 Web 界面 BoardLens Studio")
+    ui.add_argument("--project", help="默认工程路径")
+    ui.add_argument("--host", default="127.0.0.1", help="监听地址（默认仅本机 127.0.0.1）")
+    ui.add_argument("--port", type=int, default=8765, help="监听端口；0 表示自动选择")
+    ui.add_argument("--provider", choices=list(PROVIDERS), help="默认模型服务商")
+    ui.add_argument("--no-browser", action="store_true", help="不自动打开浏览器")
 
     agent = sub.add_parser("agent", help="用自然语言驱动工程体检（支持 Qwen/DeepSeek/OpenAI/Ollama）")
     agent.add_argument("question", nargs="?", help="要问 Agent 的问题；不填则做默认体检")
@@ -108,6 +116,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "mcp":
             return run_server(args.project)
+        if args.command == "ui":
+            return run_studio_server(
+                project=args.project,
+                host=args.host,
+                port=args.port,
+                open_browser=not args.no_browser,
+                provider=args.provider,
+            )
         if args.command == "agent":
             return run_agent_cli(args)
         if args.command == "scan":

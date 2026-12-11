@@ -63,6 +63,26 @@ class DiffResult:
     def has_changes(self) -> bool:
         return bool(self.changes)
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "old_name": self.old_name,
+            "new_name": self.new_name,
+            "summary": self.summary,
+            "changes": [
+                {
+                    "kind": change.kind,
+                    "kind_label": change.kind_label,
+                    "impact": change.impact,
+                    "impact_label": change.impact_label,
+                    "target": change.target,
+                    "detail": change.detail,
+                    "old": change.old,
+                    "new": change.new,
+                }
+                for change in self.changes
+            ],
+        }
+
 
 def _text(value: str) -> str:
     return value or "-"

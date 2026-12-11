@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BoardLens Studio · 板鉴工程审查台</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">BL</div>
+        <div>
+          <h1>BoardLens <span>Studio</span></h1>
+          <p>板鉴 · .eprj3 工程审查台</p>
+        </div>
+      </div>
+
+      <div class="project-card">
+        <label for="project">工程路径</label>
+        <input id="project" type="text" spellcheck="false" placeholder="D:\path\to\project 或 tests\fixtures\example">
+        <div class="row">
+          <button id="scanBtn" class="primary">开始体检</button>
+          <button id="demoBtn" class="ghost">用示例</button>
+        </div>
+        <p id="projectHint" class="hint">支持 .eprj3 文件夹或索引文件。</p>
+      </div>
+
+      <nav class="nav" aria-label="功能导航">
+        <button data-tab="overview" class="active"><span>概览</span><span id="navIssues" class="pill">0</span></button>
+        <button data-tab="issues"><span>问题清单</span><span id="navErrors" class="pill danger">0</span></button>
+        <button data-tab="bom"><span>BOM</span><span id="navBom" class="pill">0</span></button>
+        <button data-tab="diff"><span>改版影响</span></button>
+        <button data-tab="agent"><span>Agent</span><span class="spark">AI</span></button>
+        <button data-tab="report"><span>报告导出</span></button>
+      </nav>
+
+      <div class="provider-box">
+        <div class="provider-title">模型服务</div>
+        <select id="provider" aria-label="模型服务商"></select>
+        <div class="provider-meta">
+          <span id="keyBadge" class="key-badge">检查中</span>
+          <span id="versionText" class="muted">v-</span>
+        </div>
+        <p class="hint">Key 只在本机内存或环境变量中使用，不写入工程。</p>
+      </div>
+
+      <div class="sidebar-foot">
+        <span class="dot"></span> 本地运行 · 不上传工程
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="crumbs"><span>工作区</span><span class="slash">/</span><strong id="projectName">未加载工程</strong></div>
+        <div class="status"><span id="statusDot" class="status-dot"></span><span id="statusText">就绪</span></div>
+      </header>
+
+      <section id="emptyState" class="empty-state">
+        <div class="empty-mark">BL</div>
+        <h2>把 .eprj3 工程变成可审查的界面</h2>
+        <p>加载一个工程，或者直接用官方示例开始。体检、BOM、改版对比和 Agent 解释都在这一页。</p>
+        <div class="empty-actions">
+          <button id="emptyDemoBtn" class="primary">打开示例工程</button>
+          <span class="hint">也可以把工程文件夹拖进来</span>
+        </div>
+      </section>
+
+      <section id="workspace" class="workspace hidden">
+        <div class="tab-panel" data-panel="overview">
+          <div class="section-head">
+            <div>
+              <h2>工程概览</h2>
+              <p id="overviewSub" class="muted">静态规则体检结果</p>
+            </div>
+            <button id="refreshBtn" class="ghost small">重新体检</button>
+          </div>
+          <div class="stats">
+            <div class="stat"><span id="statPages">0</span><label>图页</label></div>
+            <div class="stat"><span id="statPcbs">0</span><label>PCB</label></div>
+            <div class="stat"><span id="statParts">0</span><label>元件</label></div>
+            <div class="stat"><span id="statNets">0</span><label>网络</label></div>
+            <div class="stat"><span id="statBom">0</span><label>BOM 行</label></div>
+            <div class="stat error"><span id="statErrors">0</span><label>错误</label></div>
+            <div class="stat warning"><span id="statWarnings">0</span><label>警告</label></div>
+          </div>
+          <div id="verdict" class="verdict">等待体检。</div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head"><h3>图页</h3><span id="pagesCount" class="muted"></span></div>
+              <div id="pagesList" class="list"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>PCB</h3><span id="pcbsCount" class="muted"></span></div>
+              <div id="pcbsList" class="list"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>工程摘要</h3><span class="muted">来自确定性工具</span></div>
+            <pre id="summaryText" class="summary-pre">体检后显示摘要。</pre>
+          </div>
+          <div id="warningsPanel" class="panel hidden">
+            <div class="panel-head"><h3>解析告警</h3></div>
+            <ul id="warningsList" class="warnings"></ul>
+          </div>
+        </div>
+
+        <div class="tab-panel hidden" data-panel="issues">
+          <div class="section-head">
+            <div><h2>问题清单</h2><p class="muted">按错误、警告、提示排序；规则编号可对照 docs/rules.md。</p></div>
+            <div class="filters" id="issueFilters">
+              <button data-filter="all" class="active">全部</button>
+              <button data-filter="error">错误</button>
+              <button data-filter="warning">警告</button>
+              <button data-filter="info">提示</button>
+            </div>
+          </div>
+          <div class="panel table-panel">
+            <table>
+              <thead><tr><th>级别</th><th>规则</th><th>对象</th><th>说明</th><th>建议</th></tr></thead>
+              <tbody id="issuesBody"><tr><td colspan="5" class="empty-cell">尚未体检。</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-panel hidden" data-panel="bom">
+          <div class="section-head">
+            <div><h2>BOM 归并</h2><p class="muted">按器件 + 封装 + 值归并；一行多个位号是正常的同型号归并。</p></div>
+            <span id="bomBadge" class="badge neutral">0 行</span>
+          </div>
+          <div class="panel table-panel">
+            <table>
+              <thead><tr><th>位号</th><th>数量</th><th>器件</th><th>封装</th><th>值</th><th>面</th></tr></thead>
+              <tbody id="bomBody"><tr><td colspan="6" class="empty-cell">尚未体检。</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-panel hidden" data-panel="diff">
+          <div class="section-head">
+            <div><h2>改版影响分析</h2><p class="muted">不是文本 diff：看值、封装、贴片面、每个焊盘的网络变化，并分类影响。</p></div>
+            <span class="badge neutral">electrical / manufacturing / assembly / documentation</span>
+          </div>
+          <div class="panel diff-form">
+            <div class="field"><label for="diffOld">旧版工程</label><input id="diffOld" type="text" spellcheck="false"></div>
+            <div class="field"><label for="diffNew">新版工程</label><input id="diffNew" type="text" spellcheck="false" placeholder="例如 out/demo-v2"></div>
+            <button id="diffBtn" class="primary">对比两版</button>
+          </div>
+          <div id="diffPlaceholder" class="empty-inline">还没有对比结果。先在旧版/新版中填入工程路径。</div>
+          <div id="diffResult" class="hidden">
+            <div class="stats" id="diffStats"></div>
+            <div class="panel table-panel">
+              <table>
+                <thead><tr><th>影响</th><th>类型</th><th>对象</th><th>变化</th></tr></thead>
+                <tbody id="diffBody"></tbody>
+              </table>
+            </div>
+            <details class="panel details">
+              <summary>查看 Markdown 报告</summary>
+              <pre id="diffMarkdown" class="summary-pre"></pre>
+            </details>
+          </div>
+        </div>
+
+        <div class="tab-panel hidden" data-panel="agent">
+          <div class="section-head">
+            <div><h2>Agent 审查</h2><p class="muted">模型只选择工具、解释事实；不能编造位号、规则或生产放行结论。</p></div>
+            <span class="badge neutral">最多 6 轮 / 12 次工具</span>
+          </div>
+          <div class="panel agent-form">
+            <div class="agent-row">
+              <div class="field"><label for="agentProvider">服务商</label><select id="agentProvider"></select></div>
+              <div class="field"><label for="agentModel">模型</label><input id="agentModel" type="text" spellcheck="false"></div>
+              <div class="field"><label for="agentKey">API Key（可留空）</label><input id="agentKey" type="password" autocomplete="off" placeholder="留空则用服务端环境变量"></div>
+            </div>
+            <div class="field">
+              <label for="agentQuestion">问题</label>
+              <textarea id="agentQuestion" rows="3">请体检这个工程，按错误、警告、提示排序，给出优先修复清单；如果未命中规则，明确说未发现阻断性问题，不要推测。</textarea>
+            </div>
+            <div class="row between">
+              <span id="agentKeyHint" class="hint">Key 不会写入工程或日志。</span>
+              <button id="agentBtn" class="primary">运行 Agent</button>
+            </div>
+          </div>
+          <div id="agentPlaceholder" class="empty-inline">还没有运行 Agent。先用 scan 看全貌，再让 Agent 解释问题。</div>
+          <div id="agentResult" class="hidden">
+            <div class="panel">
+              <div class="panel-head"><h3>结论</h3><span id="agentMeta" class="muted"></span></div>
+              <pre id="agentAnswer" class="answer-pre"></pre>
+            </div>
+            <details class="panel details">
+              <summary>工具调用与 trace</summary>
+              <div id="agentTrace" class="trace"></div>
+            </details>
+          </div>
+        </div>
+
+        <div class="tab-panel hidden" data-panel="report">
+          <div class="section-head">
+            <div><h2>报告导出</h2><p class="muted">生成 HTML / Markdown / JSON；HTML 可直接打印或附在评审材料里。</p></div>
+            <div class="row">
+              <select id="reportFormat"><option value="html">HTML</option><option value="markdown">Markdown</option><option value="json">JSON</option></select>
+              <button id="reportBtn" class="primary">生成报告</button>
+              <button id="downloadBtn" class="ghost" disabled>下载</button>
+            </div>
+          </div>
+          <div id="reportPlaceholder" class="empty-inline">选择格式后生成报告。</div>
+          <div id="reportResult" class="hidden">
+            <iframe id="reportFrame" class="report-frame" title="报告预览" sandbox="allow-same-origin"></iframe>
+            <pre id="reportText" class="summary-pre hidden"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

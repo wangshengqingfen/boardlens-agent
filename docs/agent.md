@@ -146,6 +146,24 @@ Get-Content out/agent-trace.jsonl | ForEach-Object { $_ | ConvertFrom-Json } | W
 
 trace 不包含 API Key；但可能包含工程路径、位号、网络名，分享前自行检查。
 
+### 4.5 在 Web 界面里用
+
+```powershell
+python start.py
+# 或
+python -m boardlens ui --project tests/fixtures/example
+```
+
+浏览器打开 `http://127.0.0.1:8765/`：
+
+1. 「工程路径」填 `.eprj3` 文件夹或索引文件，点「开始体检」；
+2. 「问题清单」「BOM」看确定性结果；
+3. 「改版影响」填旧版/新版路径，点「开始对比」；
+4. 「Agent」选服务商，Key 可现场填（不会回显、不落盘），问题里写清工程和要调用的工具；
+5. 「报告导出」生成 HTML/Markdown/JSON 并下载。
+
+界面只监听本机；Key 只保存在当前请求的内存里，不写进工程或日志。没有 Key 时，体检、报告、改版仍可离线使用。
+
 ---
 
 ## 5. 成本控制
