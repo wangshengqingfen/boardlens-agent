@@ -118,7 +118,7 @@ class StudioTests(unittest.TestCase):
             def run(self, question, project=None):
                 return SimpleNamespace(
                     answer="已体检，未发现阻断性问题。",
-                    model="deepseek-chat",
+                    model="deepseek-flash",
                     usage={"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
                     tool_calls=[{"step": 1, "name": "boardlens_scan", "arguments": {}, "result": {"ok": True}}],
                     stopped_reason="final",

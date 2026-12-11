@@ -42,7 +42,7 @@ BoardLens 只依赖标准库 `urllib` 调 HTTP，不装 SDK，也不把 Key 写�
 | `--provider` | 默认地址 | 默认模型 | Key 环境变量 |
 | --- | --- | --- | --- |
 | `qwen` | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` | `DASHSCOPE_API_KEY` |
-| `deepseek` | `https://api.deepseek.com/v1` | `deepseek-chat` | `DEEPSEEK_API_KEY` |
+| `deepseek` | `https://api.deepseek.com/v1` | `deepseek-flash` | `DEEPSEEK_API_KEY` |
 | `openai` | `https://api.openai.com/v1` | `gpt-4o-mini` | `OPENAI_API_KEY` |
 | `ollama` | `http://127.0.0.1:11434/v1` | `qwen2.5:7b` | 不需要 |
 | `custom` | `BOARDLENS_BASE_URL` | `BOARDLENS_MODEL` | `BOARDLENS_API_KEY` |
@@ -69,10 +69,12 @@ $env:BOARDLENS_MAX_TOKENS = "1200"
 
 ### 3.3 DeepSeek
 
+先到 <https://platform.deepseek.com/> 注册并完成实名认证，在「充值」里保证账户有余额；再到 <https://platform.deepseek.com/api_keys> 创建 API Key（只显示一次）。余额不足时接口会返回 402。
+
 ```powershell
 $env:BOARDLENS_PROVIDER = "deepseek"
 $env:DEEPSEEK_API_KEY = "sk-你的Key"
-# $env:BOARDLENS_MODEL = "deepseek-chat"   # 默认值
+# $env:BOARDLENS_MODEL = "deepseek-flash"   # 默认值
 ```
 
 ### 3.4 任意 OpenAI 兼容端点

@@ -135,7 +135,7 @@ def _prompt_key(provider: str) -> bool:
         if not base_url:
             print("已跳过；Agent 步骤会自动禁用，scan/review/diff 仍可用。", flush=True)
             return False
-        model = input("模型名（例如 deepseek-chat）：").strip() or "deepseek-chat"
+        model = input("模型名（例如 deepseek-flash）：").strip() or "deepseek-flash"
         os.environ["BOARDLENS_BASE_URL"] = base_url.rstrip("/")
         os.environ["BOARDLENS_MODEL"] = model
 
@@ -157,7 +157,7 @@ def _prompt_key(provider: str) -> bool:
     os.environ["BOARDLENS_API_KEY"] = key
     default_model = {
         "qwen": "qwen-plus",
-        "deepseek": "deepseek-chat",
+        "deepseek": "deepseek-flash",
         "openai": "gpt-4o-mini",
     }.get(provider, "gpt-4o-mini")
     os.environ.setdefault("BOARDLENS_MODEL", default_model)
@@ -309,7 +309,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--provider",
         choices=list(PROVIDER_LABELS),
-        help="模型服务商；默认按环境变量识别，识别不到用 qwen",
+        help="模型服务商；默认按环境变量识别，识别不到用 deepseek",
     )
     parser.add_argument("--wait", action="store_true", help="每步按 Enter 再继续")
     parser.add_argument("--pause", type=float, default=2.5, help="不等待时每步间隔秒数")

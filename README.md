@@ -249,7 +249,7 @@ $env:DASHSCOPE_API_KEY = "sk-..."
 ```powershell
 $env:BOARDLENS_PROVIDER = "deepseek"
 $env:DEEPSEEK_API_KEY = "sk-..."
-# $env:BOARDLENS_MODEL = "deepseek-chat"   # 默认值
+# $env:BOARDLENS_MODEL = "deepseek-flash"   # 默认值
 ```
 
 换成任意 OpenAI 兼容端点（vLLM、LM Studio、公司网关等）：
@@ -291,7 +291,7 @@ python -m boardlens agent "对比这两版，哪些改动会影响制造？" --p
 | `--provider` | 默认地址 | 默认模型 | Key 环境变量 |
 | --- | --- | --- | --- |
 | `qwen` | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` | `DASHSCOPE_API_KEY` |
-| `deepseek` | `https://api.deepseek.com/v1` | `deepseek-chat` | `DEEPSEEK_API_KEY` |
+| `deepseek` | `https://api.deepseek.com/v1` | `deepseek-flash` | `DEEPSEEK_API_KEY` |
 | `openai` | `https://api.openai.com/v1` | `gpt-4o-mini` | `OPENAI_API_KEY` |
 | `ollama` | `http://127.0.0.1:11434/v1` | `qwen2.5:7b` | 不需要 |
 | `custom` | 由 `BOARDLENS_BASE_URL` 指定 | 由 `BOARDLENS_MODEL` 指定 | `BOARDLENS_API_KEY` |

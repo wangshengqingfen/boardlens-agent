@@ -86,7 +86,7 @@ class ProviderTests(unittest.TestCase):
             client = LLMClient.from_env()
         self.assertEqual(client.provider, "deepseek")
         self.assertEqual(client.base_url, "https://api.deepseek.com/v1")
-        self.assertEqual(client.model, "deepseek-chat")
+        self.assertEqual(client.model, "deepseek-flash")
 
     def test_explicit_provider_overrides_detection(self) -> None:
         env = {"OPENAI_API_KEY": "sk-openai", "BOARDLENS_PROVIDER": "openai"}
