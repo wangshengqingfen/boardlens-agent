@@ -62,6 +62,7 @@ out/agent-trace.jsonl（完整对话与工具结果）
 | 能力 | 命令 | 说明 |
 | --- | --- | --- |
 | 本地 Web 界面 | `boardlens ui` | BoardLens Studio：体检、问题、BOM、改版、Agent、报告，浏览器里点选 |
+| 专家工作流 | 界面「工作流」页 | 5 个子智能体：体检 / 改版评审 / BOM / 网络 / 规则问答，各自独立角色、工具白名单和默认问题 |
 | 自然语言体检 | `boardlens agent "..."` | 模型选择工具并解释；需要任一兼容服务的 Key |
 | 工程体检 | `boardlens scan` | 图页/PCB/元件/网络/BOM 统计 + 主要问题 |
 | 完整体检报告 | `boardlens review` | Markdown / HTML / JSON，可写入文件 |
@@ -145,6 +146,22 @@ http://127.0.0.1:8765/
 5. 生成并下载 HTML / Markdown / JSON 报告
 
 没有配置 Key 时默认选中 DeepSeek；也可以在 `run.cmd` 后面加 `--provider qwen`，或直接在界面里切换服务商。Key 可以现场填，也可以提前放到环境变量里。
+
+### 5.1 五个专家工作流
+
+界面左侧「工作流」页把审查拆成 5 个独立子智能体。每个工作流有自己的角色提示词、工具白名单和默认问题；它们共享同一套确定性工具，不靠多个模型互相聊天。
+
+| 工作流 | 子智能体 | 工具白名单 | 适合 |
+| --- | --- | --- | --- |
+| 工程体检 | 体检子智能体 | scan / review / rules | 第一次打开工程，先看全貌和优先修复清单 |
+| 改版评审 | 改版评审子智能体 | diff / scan / rules | 回答“改了什么、影响哪里”，需要旧版和新版路径 |
+| BOM 与制造 | BOM 审核子智能体 | scan / review / rules | 位号、封装、贴片面、BOM 归并 |
+| 网络与连接 | 网络审核子智能体 | scan / review / rules | 未连接焊盘、单焊盘网络、命名 |
+| 规则问答 | 规则解释子智能体 | rules / scan | 解释 BOM001-005 / NET001-004 / PRJ001-006 的边界 |
+
+![BoardLens Studio 工作流](docs/images/studio-workflows.png)
+
+选一个工作流后，Agent 页会自动切换角色、默认问题和可用工具；改版评审还会展开旧版/新版输入框。工具白名单在服务端强制，模型即使想调外部工具也会被拒绝。
 
 常用参数：
 
@@ -351,7 +368,7 @@ python examples/run_cases.py
 python -m unittest discover -s tests -t . -v
 ```
 
-当前共 **70 个测试**，覆盖：
+当前共 **79 个测试**，覆盖：
 
 - 记录格式解析（`outer||inner|`、空 inner、多文档、索引文件）
 - 官方样例的图页/PCB/元件/网络/BOM 数量与器件合并
@@ -360,6 +377,7 @@ python -m unittest discover -s tests -t . -v
 - 改版 diff：值变化、位号重命名、网络改名、无差异
 - MCP：initialize、tools/list、scan/review 调用、未知工具、stdio 子进程
 - 本地 Web UI：`/api/state`、静态文件、scan/review/diff、非法工程、无 Key 的 Agent 错误
+- 工作流：5 个子智能体的唯一性、工具白名单、角色提示词、未知工作流、改版路径校验、子智能体工具注入
 - CLI：scan JSON、review 写文件、`--fail-on`、`--fail-on-change`、错误路径
 - Agent：工具选择、非法参数、max_steps、max_tool_calls、token 预算、trace、CLI 错误路径
 - 模型客户端：Qwen/DeepSeek/OpenAI/Ollama 配置、请求体、响应解析、HTTP 错误、本地 HTTP mock 端到端
@@ -422,6 +440,7 @@ boardlens/
 │  ├─ report.py      # Markdown / HTML / JSON 报告
 │  ├─ llm.py         # OpenAI 兼容 HTTP 客户端（Qwen/DeepSeek/OpenAI/Ollama）
 │  ├─ agent.py       # 工具定义、Agent 循环、trace、成本上限
+│  ├─ workflows.py   # 5 个专家工作流 / 子智能体（角色 + 工具白名单）
 │  ├─ mcp.py         # MCP stdio server（JSON-RPC 2.0）
 │  ├─ studio.py      # 本地 Web 界面后端（http.server）
 │  ├─ studio_assets/ # 单页 HTML / CSS / JS，无前端依赖
@@ -433,6 +452,7 @@ boardlens/
 │  ├─ test_integration.py
 │  ├─ test_llm.py
 │  ├─ test_agent.py
+│  ├─ test_workflows.py
 │  ├─ test_http_client.py
 │  └─ test_studio.py
 ├─ examples/
@@ -444,7 +464,9 @@ boardlens/
 │  ├─ demo.md
 │  ├─ voiceover.md
 │  ├─ submission.md
-│  └─ images/studio.png
+│  └─ images/
+│     ├─ studio.png
+│     └─ studio-workflows.png
 ├─ demo.py            # 命令行演示 / 自动录屏
 ├─ start.py           # 一键配置：默认打开 Studio，--demo 跑命令行演示
 ├─ run.cmd            # Windows 双击入口（默认打开 Studio）
@@ -486,7 +508,7 @@ boardlens/
 | --- | --- | --- |
 | 解析官方 `.eprj3` 样例 | `python -m boardlens scan tests/fixtures/example` 输出 3 图页 / 1 PCB / 12 元件 / 2 网络 | 通过 |
 | 工程体检规则可触发 | 5 个案例覆盖 BOM004、NET001、NET002、diff | 通过（5/5） |
-| 单元/集成测试 | `python -m unittest discover -s tests -t . -v` | 通过（70 个） |
+| 单元/集成测试 | `python -m unittest discover -s tests -t . -v` | 通过（79 个） |
 | CLI 可用 | `scan` / `review` / `diff` / `mcp` / `agent` / `ui` 六个子命令 | 通过（agent 用 mock 模型测试） |
 | 报告格式 | Markdown / HTML / JSON 三种输出 | 通过 |
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` 返回 2 | 通过 |
@@ -506,7 +528,7 @@ boardlens/
 
 - [x] 中文 README（安装、运行命令、案例预期结果、验收表）
 - [x] 至少 3 个可运行测试案例（实际 5 个）
-- [x] 自动化测试（70 个，unittest）
+- [x] 自动化测试（79 个，unittest）
 - [x] 演示用的真实 `.eprj3` 样例
 - [x] Qwen function calling Agent + 可复现 trace
 - [x] 一键配置与启动（`run.cmd` / `start.py`）

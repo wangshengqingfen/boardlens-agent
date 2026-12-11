@@ -32,6 +32,7 @@
         <button data-tab="issues"><span>问题清单</span><span id="navErrors" class="pill danger">0</span></button>
         <button data-tab="bom"><span>BOM</span><span id="navBom" class="pill">0</span></button>
         <button data-tab="diff"><span>改版影响</span></button>
+        <button data-tab="workflows"><span>工作流</span><span class="spark">5</span></button>
         <button data-tab="agent"><span>Agent</span><span class="spark">AI</span></button>
         <button data-tab="report"><span>报告导出</span></button>
       </nav>
@@ -163,16 +164,41 @@
           </div>
         </div>
 
+        <div class="tab-panel hidden" data-panel="workflows">
+          <div class="section-head">
+            <div>
+              <h2>专家工作流</h2>
+              <p class="muted">每个工作流接入一个独立的子智能体：角色、工具白名单和默认问题都不同。先选工作流，再运行。</p>
+            </div>
+            <span class="badge neutral">5 个子智能体</span>
+          </div>
+          <div id="workflowCards" class="workflow-grid"></div>
+          <div class="panel workflow-note">
+            <div class="panel-head"><h3>为什么不是“多个模型互相聊天”</h3><span class="muted">成本可控</span></div>
+            <p class="muted">所有子智能体共享同一套确定性工具；每个工作流只开放相关工具，模型只做解释和排序。这样既能让不同角色专注，又不会把 token 花在模型之间的争论上。</p>
+          </div>
+        </div>
+
         <div class="tab-panel hidden" data-panel="agent">
           <div class="section-head">
             <div><h2>Agent 审查</h2><p class="muted">模型只选择工具、解释事实；不能编造位号、规则或生产放行结论。</p></div>
-            <span class="badge neutral">最多 6 轮 / 12 次工具</span>
+            <span id="agentWorkflowBadge" class="badge neutral">自由审查</span>
           </div>
           <div class="panel agent-form">
+            <div class="field">
+              <label for="agentWorkflow">工作流 / 子智能体</label>
+              <select id="agentWorkflow"></select>
+              <p id="agentWorkflowHint" class="hint">自由审查：开放全部工具，适合自己提问。</p>
+            </div>
             <div class="agent-row">
               <div class="field"><label for="agentProvider">服务商</label><select id="agentProvider"></select></div>
               <div class="field"><label for="agentModel">模型</label><input id="agentModel" type="text" spellcheck="false"></div>
               <div class="field"><label for="agentKey">API Key（可留空）</label><input id="agentKey" type="password" autocomplete="off" placeholder="留空则用服务端环境变量"></div>
+            </div>
+            <div id="agentDiffFields" class="agent-row hidden">
+              <div class="field"><label for="agentOld">旧版工程</label><input id="agentOld" type="text" spellcheck="false"></div>
+              <div class="field"><label for="agentNew">新版工程</label><input id="agentNew" type="text" spellcheck="false" placeholder="例如 out/demo-v2"></div>
+              <div class="field"><label>说明</label><span class="hint">改版评审工作流需要旧版和新版路径。</span></div>
             </div>
             <div class="field">
               <label for="agentQuestion">问题</label>

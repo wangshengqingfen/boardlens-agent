@@ -10,6 +10,7 @@ const state = {
   report: null,
   meta: null,
   issueFilter: "all",
+  workflow: "",
 };
 
 function escapeHtml(value) {
@@ -102,6 +103,68 @@ function syncProvider(name) {
     : available
       ? "服务端已检测到 Key，可留空。"
       : "未检测到 Key，可在这里临时填入；不会写入工程。";
+}
+
+function workflowById(id) {
+  return (state.workflows || []).find((workflow) => workflow.id === id) || null;
+}
+
+function renderWorkflowOptions(meta) {
+  state.workflows = (meta && meta.workflows) || [];
+  const options = [`<option value="">自由审查（全部工具）</option>`]
+    .concat(state.workflows.map((workflow) => (
+      `<option value="${escapeHtml(workflow.id)}">${escapeHtml(workflow.name)} · ${escapeHtml(workflow.agent)}</option>`
+    )))
+    .join("");
+  $("#agentWorkflow").innerHTML = options;
+  renderWorkflowCards();
+}
+
+function renderWorkflowCards() {
+  const container = $("#workflowCards");
+  if (!container) return;
+  if (!state.workflows.length) {
+    container.innerHTML = `<div class="empty-inline">工作流未加载。</div>`;
+    return;
+  }
+  container.innerHTML = state.workflows.map((workflow) => {
+    const active = workflow.id === state.workflow ? " active" : "";
+    const tools = (workflow.tools || []).map((tool) => {
+      const name = typeof tool === "string" ? tool : tool.name;
+      const label = typeof tool === "string" ? tool : (tool.label || tool.name);
+      return `<span title="${escapeHtml(name)}">${escapeHtml(label)}</span>`;
+    }).join("");
+    return `
+      <button class="workflow-card${active}" data-workflow="${escapeHtml(workflow.id)}">
+        <div class="wf-top"><span class="wf-icon">${escapeHtml(workflow.icon || "🧩")}</span><span class="badge neutral">${escapeHtml(workflow.agent)}</span></div>
+        <h3>${escapeHtml(workflow.name)}</h3>
+        <p>${escapeHtml(workflow.tagline)}</p>
+        <p>${escapeHtml(workflow.description)}</p>
+        <div class="wf-tools">${tools}</div>
+      </button>`;
+  }).join("");
+}
+
+function selectWorkflow(id, jump = false) {
+  const workflow = workflowById(id);
+  state.workflow = workflow ? workflow.id : "";
+  const select = $("#agentWorkflow");
+  if (select.value !== state.workflow) select.value = state.workflow;
+  $("#agentWorkflowBadge").textContent = workflow ? workflow.agent : "自由审查";
+  $("#agentWorkflowHint").textContent = workflow
+    ? `${workflow.agent}：${workflow.description}`
+    : "自由审查：开放全部工具，适合自己提问。";
+  const needsDiff = Boolean(workflow && workflow.needs_diff);
+  $("#agentDiffFields").classList.toggle("hidden", !needsDiff);
+  if (workflow) {
+    $("#agentQuestion").value = workflow.default_question;
+    if (needsDiff) {
+      if (!$("#agentOld").value) $("#agentOld").value = $("#diffOld").value || (state.data && state.data.root) || "";
+      if (!$("#agentNew").value) $("#agentNew").value = $("#diffNew").value || "out/demo-v2";
+    }
+  }
+  renderWorkflowCards();
+  if (jump) switchTab("agent");
 }
 
 function showWorkspace() {
@@ -296,6 +359,13 @@ async function runAgent() {
   const provider = $("#agentProvider").value;
   const model = $("#agentModel").value.trim();
   const apiKey = $("#agentKey").value.trim();
+  const workflow = workflowById(state.workflow);
+  const oldPath = $("#agentOld").value.trim();
+  const newPath = $("#agentNew").value.trim();
+  if (workflow && workflow.needs_diff && (!oldPath || !newPath)) {
+    showToast("改版评审工作流需要旧版和新版工程路径。", true);
+    return;
+  }
   setBusy($("#agentBtn"), true, "运行中…");
   setStatus("Agent 运行中", "busy");
   try {
@@ -305,6 +375,9 @@ async function runAgent() {
       provider,
       model,
       api_key: apiKey,
+      workflow: workflow ? workflow.id : "",
+      old: oldPath,
+      new: newPath,
     });
     renderAgent(result);
     setStatus("Agent 完成", "ok");
@@ -322,6 +395,7 @@ function renderAgent(result) {
   $("#agentAnswer").textContent = result.answer || "";
   const usage = result.usage || {};
   $("#agentMeta").textContent = [
+    result.agent || "",
     result.provider || "",
     result.model || "",
     `${usage.total_tokens || 0} tokens`,
@@ -420,6 +494,11 @@ function bindEvents() {
     button.addEventListener("click", () => switchTab(button.dataset.tab));
   });
   $("#diffBtn").addEventListener("click", runDiff);
+  $("#workflowCards").addEventListener("click", (event) => {
+    const card = event.target.closest("[data-workflow]");
+    if (card) selectWorkflow(card.dataset.workflow, true);
+  });
+  $("#agentWorkflow").addEventListener("change", (event) => selectWorkflow(event.target.value));
   $("#agentBtn").addEventListener("click", runAgent);
   $("#agentQuestion").addEventListener("keydown", (event) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) runAgent();
@@ -448,6 +527,12 @@ async function init() {
     state.meta = meta;
     $("#versionText").textContent = "v" + meta.version;
     renderProviderOptions(meta);
+    renderWorkflowOptions(meta);
+    selectWorkflow("triage", false);
+    const requestedTab = new URLSearchParams(window.location.search).get("tab");
+    if (requestedTab && $$(".nav button").some((button) => button.dataset.tab === requestedTab)) {
+      switchTab(requestedTab);
+    }
     if (meta.default_project) {
       $("#project").value = meta.default_project;
       await scanProject();

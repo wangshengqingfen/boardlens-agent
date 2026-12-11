@@ -200,6 +200,7 @@ def _check_files() -> bool:
     required = [
         ROOT / "boardlens",
         ROOT / "boardlens" / "studio.py",
+        ROOT / "boardlens" / "workflows.py",
         ROOT / "boardlens" / "studio_assets" / "index.html",
         ROOT / "tests" / "fixtures" / "example",
         ROOT / "demo.py",

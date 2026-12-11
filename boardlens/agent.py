@@ -98,6 +98,14 @@ TOOL_SPECS: list[dict[str, Any]] = [
 ]
 
 
+def tool_specs_for(names: tuple[str, ...] | list[str] | None) -> list[dict[str, Any]]:
+    """按工作流的工具白名单过滤工具定义；None 表示全部开放。"""
+    if names is None:
+        return list(TOOL_SPECS)
+    allowed = set(names)
+    return [spec for spec in TOOL_SPECS if spec["function"]["name"] in allowed]
+
+
 SYSTEM_PROMPT = """你是 BoardLens（板鉴）的硬件工程审查 Agent，服务对象是使用嘉立创EDA专业版的硬件工程师。
 
 你可以调用以下工具：
@@ -147,13 +155,15 @@ class AgentResult:
     usage: dict[str, int] = field(default_factory=dict)
     model: str = ""
     stopped_reason: str = "final"
+    agent_name: str = "BoardLens Agent"
 
 
 class ToolBox:
     """把 BoardLens 的确定性能力包装成 Agent 工具。"""
 
-    def __init__(self, default_project: str | None = None) -> None:
+    def __init__(self, default_project: str | None = None, allowed_tools: tuple[str, ...] | list[str] | None = None) -> None:
         self.default_project = default_project
+        self.allowed_tools = None if allowed_tools is None else set(allowed_tools)
 
     def _project_path(self, arguments: dict[str, Any]) -> str:
         path = arguments.get("project") or self.default_project
@@ -162,6 +172,8 @@ class ToolBox:
         return str(Path(str(path)).expanduser())
 
     def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        if self.allowed_tools is not None and name not in self.allowed_tools:
+            return {"ok": False, "error": f"当前工作流不允许调用工具：{name}"}
         try:
             if name == "boardlens_scan":
                 path = self._project_path(arguments)
@@ -282,6 +294,9 @@ class BoardLensAgent:
         max_tool_calls: int = 12,
         max_total_tokens: int = 200_000,
         trace_path: str | Path | None = None,
+        system_prompt: str | None = None,
+        tools: list[dict[str, Any]] | None = None,
+        agent_name: str = "BoardLens Agent",
     ) -> None:
         self.model = model
         self.toolbox = toolbox or ToolBox()
@@ -289,6 +304,9 @@ class BoardLensAgent:
         self.max_tool_calls = max(1, int(max_tool_calls))
         self.max_total_tokens = max(1000, int(max_total_tokens))
         self.trace_path = Path(trace_path).expanduser() if trace_path else None
+        self.system_prompt = system_prompt or SYSTEM_PROMPT
+        self.tools = list(tools) if tools is not None else list(TOOL_SPECS)
+        self.agent_name = agent_name
         if self.trace_path:
             self.trace_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -303,7 +321,7 @@ class BoardLensAgent:
         if project:
             question = f"工程路径：{project}\n\n{question}"
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": self.system_prompt},
             {"role": "user", "content": question},
         ]
         usage_total = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
@@ -314,7 +332,7 @@ class BoardLensAgent:
         answer = ""
 
         for step in range(1, self.max_steps + 1):
-            result: ChatResult = self.model.chat(messages, tools=TOOL_SPECS)
+            result: ChatResult = self.model.chat(messages, tools=self.tools)
             last_model = result.model or last_model
             _add_usage(usage_total, result.usage)
             assistant = _assistant_message(result.message)
@@ -421,6 +439,7 @@ class BoardLensAgent:
             usage=usage_total,
             model=last_model,
             stopped_reason=stopped,
+            agent_name=self.agent_name,
         )
 
 

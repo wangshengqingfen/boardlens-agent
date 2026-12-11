@@ -145,17 +145,20 @@ out\demo-v2
 **操作**：
 
 1. 点左侧「Agent」
-2. 服务商选 `DeepSeek`（或 Qwen）
-3. 模型名保持默认，Key 已配置可留空
-4. 问题填：
+2. 工作流选「改版评审」（子智能体自动切换，旧版/新版输入框展开）
+3. 旧版填 `tests\fixtures\example`，新版填 `out\demo-v2`
+4. 服务商选 `DeepSeek`（或 Qwen），模型名保持默认，Key 已配置可留空
+5. 问题保留默认，或填：
    `对比旧版 tests\fixtures\example 和新版 out\demo-v2，调用 boardlens_diff，说明 R1 改值的影响`
-5. 点「运行 Agent」
+6. 点「运行 Agent」
 
 **画面**：等待时状态点变「Agent 运行中」；返回后展示中文结论、token 数、工具调用 trace。
 
 **旁白**：
 
 > 这里不是把整个工程塞给模型。BoardLens 先把工程解析成稳定模型，再把 scan、review、diff、rules 四个能力包装成工具。模型只负责选择工具和组织语言，所有数字、规则和 diff 都由代码计算。
+>
+> 这次选的是「改版评审」工作流，也就是改版评审子智能体：它只拿到 diff、scan、rules 三个工具，角色提示词也专门要求只描述变更事实和影响维度。服务端会拒绝白名单外的工具调用。
 >
 > 可以看到它调用了 `boardlens_diff`，拿到 R1 的改值影响，再给出复现命令。Agent 有 6 轮、12 次工具调用、20 万 token 的硬上限；每次工具调用都写进 trace，评审可以回放。模型没有写文件工具，不能改工程。
 
@@ -180,7 +183,7 @@ python -m unittest discover -s tests -t . -v
 
 **旁白**：
 
-> 报告可以导出 HTML、Markdown 或 JSON，直接发给同事或放进 CI。项目现在有 70 个自动化测试和 5 个可运行案例，覆盖解析、15 条规则、diff、MCP、HTTP 客户端、Agent 循环和 Web UI；没有 Key 也能在 CI 里跑。
+> 报告可以导出 HTML、Markdown 或 JSON，直接发给同事或放进 CI。项目现在有 79 个自动化测试和 5 个可运行案例，覆盖解析、15 条规则、diff、MCP、HTTP 客户端、Agent 循环和 Web UI；没有 Key 也能在 CI 里跑。
 
 ### 3:35–3:55 收尾
 

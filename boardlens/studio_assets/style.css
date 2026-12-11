@@ -283,6 +283,23 @@ tbody tr:hover td { background: rgba(76, 201, 240, .035); }
 
 .agent-form { display: flex; flex-direction: column; gap: 12px; }
 .agent-row { display: grid; grid-template-columns: 180px 1fr 1.2fr; gap: 12px; }
+
+.workflow-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.workflow-card {
+  display: flex; flex-direction: column; gap: 9px; text-align: left;
+  padding: 16px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(20, 33, 50, .96), rgba(13, 23, 37, .96));
+  color: var(--text); cursor: pointer; transition: border-color .15s, transform .15s;
+}
+.workflow-card:hover, .workflow-card.active { border-color: var(--accent); transform: translateY(-1px); }
+.workflow-card .wf-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.workflow-card .wf-icon { font-size: 22px; }
+.workflow-card h3 { margin: 0; font-size: 15px; }
+.workflow-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.workflow-card .wf-tools { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
+.workflow-card .wf-tools span { background: #1a2c41; color: #b9d2ea; border-radius: 999px; padding: 2px 7px; font-size: 10.5px; }
+.workflow-note { margin-top: 4px; }
+.workflow-note p { margin: 0; line-height: 1.7; font-size: 13px; }
 .answer-pre {
   margin: 0; white-space: pre-wrap; word-break: break-word;
   font-family: "Segoe UI", "Microsoft YaHei", sans-serif;

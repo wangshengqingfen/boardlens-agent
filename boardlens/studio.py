@@ -24,6 +24,7 @@ from .diff import diff_projects, render_json as render_diff_json, render_markdow
 from .llm import LLMClient, LLMError, PROVIDERS
 from .parser import ParseError, load_project
 from .report import project_to_dict, render_html, render_json, render_markdown, summary_text
+from .workflows import get_workflow, list_workflows
 
 STATIC_DIR = Path(__file__).resolve().parent / "studio_assets"
 MAX_BODY = 1_000_000
@@ -260,15 +261,28 @@ class BoardLensHandler(BaseHTTPRequestHandler):
             "default_provider": default_provider,
             "providers": providers,
             "key_available": {name: _key_available(name) for name in PROVIDERS},
+            "workflows": list_workflows(),
             "rules": "BOM001-005 / NET001-004 / PRJ001-006",
         }
 
     def _agent(self) -> None:
         data = self._read_json()
         project = str(data.get("project") or self.server.default_project or "").strip()
+        workflow_id = str(data.get("workflow") or "").strip().lower()
+        workflow = get_workflow(workflow_id)
+        if workflow_id and workflow is None:
+            raise ValueError(f"未知工作流：{workflow_id}")
         question = str(data.get("question") or "").strip()
+        if not question and workflow:
+            question = workflow.default_question
         if not question:
             question = "请体检这个工程，并按严重程度给出优先修复清单。"
+        old_path = str(data.get("old") or "").strip()
+        new_path = str(data.get("new") or "").strip()
+        if workflow and workflow.needs_diff:
+            if not old_path or not new_path:
+                raise ValueError("改版评审工作流需要旧版和新版工程路径。")
+            question = f"旧版工程路径：{old_path}\n新版工程路径：{new_path}\n\n{question}"
         provider = str(data.get("provider") or "").strip().lower()
         if provider and provider not in PROVIDERS:
             raise ValueError(f"未知服务商：{provider}")
@@ -295,8 +309,18 @@ class BoardLensHandler(BaseHTTPRequestHandler):
                 client.model = model
             if base_url:
                 client.base_url = base_url.rstrip("/")
-        toolbox = ToolBox(default_project=project or None)
-        agent = BoardLensAgent(model=client, toolbox=toolbox, max_steps=6, max_tool_calls=12, max_total_tokens=200_000)
+        allowed_tools = workflow.tools if workflow else None
+        toolbox = ToolBox(default_project=project or None, allowed_tools=allowed_tools)
+        agent = BoardLensAgent(
+            model=client,
+            toolbox=toolbox,
+            max_steps=6,
+            max_tool_calls=12,
+            max_total_tokens=200_000,
+            system_prompt=workflow.system_prompt if workflow else None,
+            tools=workflow.tool_specs if workflow else None,
+            agent_name=workflow.agent_name if workflow else "BoardLens Agent",
+        )
         result = agent.run(question, project=project or None)
         self._json(
             200,
@@ -305,6 +329,8 @@ class BoardLensHandler(BaseHTTPRequestHandler):
                 "answer": result.answer,
                 "model": result.model,
                 "provider": provider,
+                "workflow": workflow.id if workflow else "",
+                "agent": result.agent_name,
                 "usage": result.usage,
                 "tool_calls": result.tool_calls,
                 "stopped_reason": result.stopped_reason,

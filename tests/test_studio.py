@@ -57,13 +57,19 @@ class StudioTests(unittest.TestCase):
     def test_state_and_static(self) -> None:
         status, data = self.request("/api/state")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "0.4.0")
+        self.assertEqual(data["version"], "0.5.0")
         self.assertIn("deepseek", {p["name"] for p in data["providers"]})
         self.assertTrue(data["default_project"].endswith("example"))
+        self.assertEqual(
+            [workflow["id"] for workflow in data["workflows"]],
+            ["triage", "diff", "bom", "net", "rules"],
+        )
+        self.assertEqual(data["workflows"][1]["agent"], "改版评审子智能体")
 
         html = self.get_text("/")
         self.assertIn("BoardLens Studio", html)
         self.assertIn("概览", html)
+        self.assertIn("工作流", html)
         self.assertIn("--bg", self.get_text("/static/style.css"))
 
     def test_scan_returns_counts(self) -> None:
@@ -110,15 +116,36 @@ class StudioTests(unittest.TestCase):
         self.assertFalse(data["ok"])
         self.assertIn("DeepSeek", data["error"])
 
+    def test_agent_rejects_unknown_workflow(self) -> None:
+        status, data = self.request(
+            "/api/agent",
+            {"project": str(FIXTURE), "question": "体检", "workflow": "missing", "provider": "deepseek"},
+        )
+        self.assertEqual(status, 400)
+        self.assertFalse(data["ok"])
+        self.assertIn("未知工作流", data["error"])
+
+    def test_agent_diff_workflow_requires_paths(self) -> None:
+        status, data = self.request(
+            "/api/agent",
+            {"project": str(FIXTURE), "question": "对比", "workflow": "diff", "provider": "deepseek"},
+        )
+        self.assertEqual(status, 400)
+        self.assertFalse(data["ok"])
+        self.assertIn("旧版和新版", data["error"])
+
     def test_agent_with_key_returns_trace(self) -> None:
         class FakeAgent:
+            last_kwargs: dict = {}
+
             def __init__(self, **kwargs):
-                self.kwargs = kwargs
+                FakeAgent.last_kwargs = kwargs
 
             def run(self, question, project=None):
                 return SimpleNamespace(
                     answer="已体检，未发现阻断性问题。",
                     model="deepseek-flash",
+                    agent_name="体检子智能体",
                     usage={"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
                     tool_calls=[{"step": 1, "name": "boardlens_scan", "arguments": {}, "result": {"ok": True}}],
                     stopped_reason="final",
@@ -130,6 +157,7 @@ class StudioTests(unittest.TestCase):
                 {
                     "project": str(FIXTURE),
                     "question": "体检",
+                    "workflow": "triage",
                     "provider": "deepseek",
                     "api_key": "test-key",
                 },
@@ -137,8 +165,56 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(data["ok"])
         self.assertEqual(data["provider"], "deepseek")
+        self.assertEqual(data["agent"], "体检子智能体")
+        self.assertEqual(data["workflow"], "triage")
         self.assertIn("未发现阻断性问题", data["answer"])
         self.assertEqual(data["tool_calls"][0]["name"], "boardlens_scan")
+        self.assertIn("体检子智能体", FakeAgent.last_kwargs["system_prompt"])
+        self.assertEqual(
+            {spec["function"]["name"] for spec in FakeAgent.last_kwargs["tools"]},
+            {"boardlens_scan", "boardlens_review", "boardlens_rules"},
+        )
+
+    def test_agent_diff_workflow_injects_paths_and_tools(self) -> None:
+        class FakeAgent:
+            last_question = ""
+            last_kwargs: dict = {}
+
+            def __init__(self, **kwargs):
+                FakeAgent.last_kwargs = kwargs
+
+            def run(self, question, project=None):
+                FakeAgent.last_question = question
+                return SimpleNamespace(
+                    answer="改版评审完成。",
+                    model="deepseek-flash",
+                    agent_name="改版评审子智能体",
+                    usage={},
+                    tool_calls=[],
+                    stopped_reason="final",
+                )
+
+        with patch("boardlens.studio.BoardLensAgent", FakeAgent):
+            status, data = self.request(
+                "/api/agent",
+                {
+                    "project": str(FIXTURE),
+                    "question": "对比",
+                    "workflow": "diff",
+                    "old": "old-project",
+                    "new": "new-project",
+                    "provider": "deepseek",
+                    "api_key": "test-key",
+                },
+            )
+        self.assertEqual(status, 200)
+        self.assertIn("old-project", FakeAgent.last_question)
+        self.assertIn("new-project", FakeAgent.last_question)
+        self.assertEqual(
+            {spec["function"]["name"] for spec in FakeAgent.last_kwargs["tools"]},
+            {"boardlens_diff", "boardlens_scan", "boardlens_rules"},
+        )
+        self.assertEqual(data["agent"], "改版评审子智能体")
 
 
 if __name__ == "__main__":
