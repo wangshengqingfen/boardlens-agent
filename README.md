@@ -1,4 +1,4 @@
-﻿# BoardLens Agent（板鉴智能体）
+# BoardLens Agent（板鉴智能体）
 
 > 先让工具把事实查清楚，再让模型把话说清楚。
 
@@ -6,7 +6,9 @@
 **话题**：#嘉立创EDA AI生态热身赛
 **仓库**：<https://github.com/wangshengqingfen/boardlens-agent>
 
-BoardLens Agent 是一个面向嘉立创EDA专业版 `.eprj3` 工程的**工程审查智能体**。它把“解析工程、跑规则、对比改版”做成确定性工具，再让阿里云百炼的 Qwen 通过 function calling 选择工具、解释结果、排出修复优先级。工具层零第三方依赖、可离线运行；模型层只负责“理解和表达”，不接触文件写入。
+BoardLens Agent 是一个面向嘉立创EDA专业版 `.eprj3` 工程的**工程审查智能体**。它把“解析工程、跑规则、对比改版”做成确定性工具，再让模型通过 function calling 选择工具、解释结果、排出修复优先级。工具层零第三方依赖、可离线运行；模型层只负责“理解和表达”，不接触文件写入。
+
+模型层兼容任何 OpenAI Chat Completions 接口：默认阿里云百炼 Qwen，也可以切换 DeepSeek、OpenAI、本地 Ollama/vLLM/LM Studio，或自填一个兼容地址。换模型不需要改代码，只改环境变量或 `--provider`。
 
 ---
 
@@ -23,7 +25,7 @@ BoardLens 的思路是：
 
 1. **先把 `.eprj3` 解析成稳定模型**：图页、PCB、元件、封装、焊盘、网络、BOM。
 2. **把体检和改版影响做成可重复的规则**：15 条稳定编号，输出 Markdown / HTML / JSON。
-3. **把规则包装成 Agent 工具**：Qwen 只负责决定“查什么、怎么解释、先修哪个”，所有数字都来自工具。
+3. **把规则包装成 Agent 工具**：模型只负责决定“查什么、怎么解释、先修哪个”，所有数字都来自工具。
 4. **把过程写进 trace**：每一轮模型消息、工具参数、工具结果都可回放，方便评审和复现。
 
 ---
@@ -34,7 +36,7 @@ BoardLens 的思路是：
 用户问题（中文）
    │
    ▼
-Qwen（阿里云百炼，OpenAI 兼容接口）
+模型层（OpenAI 兼容：Qwen / DeepSeek / OpenAI / Ollama）
    │  function calling
    ├── boardlens_scan    → 工程统计 + 问题清单
    ├── boardlens_review  → 完整 JSON 体检数据
@@ -59,7 +61,7 @@ out/agent-trace.jsonl（完整对话与工具结果）
 
 | 能力 | 命令 | 说明 |
 | --- | --- | --- |
-| 自然语言体检 | `boardlens agent "..."` | Qwen 选择工具并解释；需要 `DASHSCOPE_API_KEY` |
+| 自然语言体检 | `boardlens agent "..."` | 模型选择工具并解释；需要任一兼容服务的 Key |
 | 工程体检 | `boardlens scan` | 图页/PCB/元件/网络/BOM 统计 + 主要问题 |
 | 完整体检报告 | `boardlens review` | Markdown / HTML / JSON，可写入文件 |
 | 改版影响分析 | `boardlens diff` | 增删元件、器件/值/封装/贴片面、引脚网络、网络改名 |
@@ -128,7 +130,7 @@ python start.py
 它会自动：
 
 1. 检查 Python 3.10+、项目文件、ffmpeg
-2. 检测 `DASHSCOPE_API_KEY`；没有就现场提示粘贴，并可保存到当前 Windows 用户环境变量
+2. 检测模型 Key；没有就现场提示粘贴，并可保存到当前 Windows 用户环境变量。默认 Qwen，也可用 `--provider deepseek|openai|ollama|custom` 切换
 3. 依次运行 `scan`、`review`、`diff`、`agent`（没有 Key 时自动跳过 Agent）
 4. 生成 `out/report.html`、`out/diff.md` 和 Agent trace
 
@@ -152,7 +154,7 @@ python demo.py
 - `out/diff.md`
 - `out/agent-trace.jsonl`
 
-没有设置 `DASHSCOPE_API_KEY` 时，前 3 步照常运行，Agent 步骤自动跳过，不会报错。
+没有设置任何模型 Key 时，前 3 步照常运行，Agent 步骤自动跳过，不会报错。
 
 录演示视频时用：
 
@@ -212,18 +214,47 @@ BoardLens · 工程体检
 
 ### 运行 Agent
 
-先设置阿里云百炼 API Key（只放环境变量，不要写进仓库）：
+先选服务商并设置 Key（只放环境变量，不要写进仓库）。默认 Qwen：
 
 ```powershell
+$env:BOARDLENS_PROVIDER = "qwen"
 $env:DASHSCOPE_API_KEY = "sk-..."
-$env:BOARDLENS_MODEL = "qwen-plus"
+# $env:BOARDLENS_MODEL = "qwen-plus"   # 可选
 ```
+
+换成 DeepSeek：
+
+```powershell
+$env:BOARDLENS_PROVIDER = "deepseek"
+$env:DEEPSEEK_API_KEY = "sk-..."
+# $env:BOARDLENS_MODEL = "deepseek-chat"   # 默认值
+```
+
+换成任意 OpenAI 兼容端点（vLLM、LM Studio、公司网关等）：
+
+```powershell
+$env:BOARDLENS_PROVIDER = "custom"
+$env:BOARDLENS_BASE_URL = "https://your-endpoint/v1"
+$env:BOARDLENS_API_KEY = "sk-..."
+$env:BOARDLENS_MODEL = "your-model"
+```
+
+本地 Ollama 不需要 Key：
+
+```powershell
+$env:BOARDLENS_PROVIDER = "ollama"
+# 默认 http://127.0.0.1:11434/v1，模型 qwen2.5:7b
+```
+
+也可以不设 `BOARDLENS_PROVIDER`，只设服务商专属 Key（`DASHSCOPE_API_KEY` / `DEEPSEEK_API_KEY` / `OPENAI_API_KEY`），客户端会自动识别。旧版 Qwen 配置继续有效。
 
 然后：
 
 ```powershell
 python -m boardlens agent "帮我体检这个工程，先修哪个问题？" --project tests/fixtures/example --trace out/agent-trace.jsonl
 ```
+
+临时切换服务商也可以在命令行加 `--provider deepseek`；`--model` 和 `--base-url` 可继续覆盖默认值。
 
 也可以问改版：
 
@@ -232,6 +263,18 @@ python -m boardlens agent "对比这两版，哪些改动会影响制造？" --p
 ```
 
 > Agent 的模式是“工具先查、模型后说”。如果模型接口不可用，`scan/review/diff/mcp` 仍可完全离线使用。
+
+### 模型服务商对照
+
+| `--provider` | 默认地址 | 默认模型 | Key 环境变量 |
+| --- | --- | --- | --- |
+| `qwen` | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` | `DASHSCOPE_API_KEY` |
+| `deepseek` | `https://api.deepseek.com/v1` | `deepseek-chat` | `DEEPSEEK_API_KEY` |
+| `openai` | `https://api.openai.com/v1` | `gpt-4o-mini` | `OPENAI_API_KEY` |
+| `ollama` | `http://127.0.0.1:11434/v1` | `qwen2.5:7b` | 不需要 |
+| `custom` | 由 `BOARDLENS_BASE_URL` 指定 | 由 `BOARDLENS_MODEL` 指定 | `BOARDLENS_API_KEY` |
+
+所有服务商走同一套 `/chat/completions` 协议；`BOARDLENS_API_KEY` 可统一覆盖任意服务商的 Key。
 
 ### 退出码
 
@@ -273,7 +316,7 @@ python examples/run_cases.py
 
 更多文档：
 
-- [Agent 使用与成本控制](docs/agent.md)：Qwen 开通、调用、trace、预算、验证记录。
+- [Agent 使用与成本控制](docs/agent.md)：模型服务商切换、Qwen 开通、trace、预算、验证记录。
 - [规则说明](docs/rules.md)：每条规则查什么、怎么判、为什么会误报。
 - [演示视频脚本](docs/demo.md)：录屏分镜和旁白。
 - [报名与提交资料](docs/submission.md)：报名页可复制的项目简介、目标验收表、推送步骤。
@@ -286,7 +329,7 @@ python examples/run_cases.py
 python -m unittest discover -s tests -t . -v
 ```
 
-当前共 **58 个测试**，覆盖：
+当前共 **63 个测试**，覆盖：
 
 - 记录格式解析（`outer||inner|`、空 inner、多文档、索引文件）
 - 官方样例的图页/PCB/元件/网络/BOM 数量与器件合并
@@ -296,7 +339,7 @@ python -m unittest discover -s tests -t . -v
 - MCP：initialize、tools/list、scan/review 调用、未知工具、stdio 子进程
 - CLI：scan JSON、review 写文件、`--fail-on`、`--fail-on-change`、错误路径
 - Agent：工具选择、非法参数、max_steps、max_tool_calls、token 预算、trace、CLI 错误路径
-- Qwen 客户端：环境变量、请求体、响应解析、HTTP 错误、本地 HTTP mock 端到端
+- 模型客户端：Qwen/DeepSeek/OpenAI/Ollama 配置、请求体、响应解析、HTTP 错误、本地 HTTP mock 端到端
 
 测试不依赖网络、不依赖 EDA 客户端、不需要真实 API Key。
 
@@ -312,7 +355,7 @@ python -m unittest discover -s tests -t . -v
 | 总 token 预算 `max_total_tokens` | 200000 | 最后一道闸 |
 | 工具结果截断 | 每类最多 80 条 | 不把整工程塞进上下文 |
 
-- Key 只从 `DASHSCOPE_API_KEY` 读取；trace 不记录 Key。
+- Key 只从环境变量读取（`DASHSCOPE_API_KEY` / `DEEPSEEK_API_KEY` / `OPENAI_API_KEY` / `BOARDLENS_API_KEY`）；trace 不记录 Key。
 - 工具层只读；模型没有写文件工具。
 - 免费额度 + 50 元预算足够完成开发与演示；实际计费以百炼控制台为准。
 - 真实 `qwen-plus` 体检已于 2026-12-05 跑通（3412 tokens，1 次工具调用）；改版对比也已跑通（2870 tokens，1 次工具调用，`R1` 空值→`10k`，electrical）；trace 见 `docs/agent.md`。
@@ -354,7 +397,7 @@ boardlens/
 │  ├─ checks.py      # BOM / NET / PRJ 规则
 │  ├─ diff.py        # 两版工程对比与影响分类
 │  ├─ report.py      # Markdown / HTML / JSON 报告
-│  ├─ llm.py         # Qwen / OpenAI 兼容 HTTP 客户端（标准库）
+│  ├─ llm.py         # OpenAI 兼容 HTTP 客户端（Qwen/DeepSeek/OpenAI/Ollama）
 │  ├─ agent.py       # 工具定义、Agent 循环、trace、成本上限
 │  ├─ mcp.py         # MCP stdio server（JSON-RPC 2.0）
 │  └─ cli.py         # scan / review / diff / mcp / agent
@@ -388,7 +431,7 @@ boardlens/
 ## 11. 设计取舍
 
 1. **确定性工具先行**：模型不直接算 BOM、不猜网络；所有事实来自 parser/checks/diff。
-2. **零第三方依赖**：工具层只用 Python 标准库，评委和同学 clone 下来就能跑；Qwen 调用也用 `urllib`，不需要 SDK。
+2. **零第三方依赖**：工具层只用 Python 标准库，评委和同学 clone 下来就能跑；模型调用也用 `urllib`，不需要 SDK。
 3. **直接解析 `.eprj3`**：体检/对比不依赖 GUI 或 CLI；需要 DRC、截图时再调嘉立创EDA CLI 即可。
 4. **原理图封装为空时不误报**：官方样例中原理图 `Footprint` 属性多为 `null`，封装要从 PCB 同位号合并；BoardLens 先合并再检查 BOM004。
 5. **网络连接以 PCB `PAD_NET` 为准**：当前不做完整的原理图导线追踪，避免把“画了线但没生成网络”误判为已连接。
@@ -406,7 +449,7 @@ boardlens/
 - 设计变体（Variant）、层次图跨页网络、面板文件尚未覆盖。
 - 器件/封装名依赖工程内的 `DEVICE` / `FOOTPRINT` 文档；外部库未解析。
 - BOM 的“值”字段在样例中为空，当前按 `(device, footprint, value)` 分组。
-- 真实 Qwen 调用需要网络与 API Key；离线时只能用工具层。
+- 真实模型调用需要网络与 API Key；离线时只能用工具层。
 
 ---
 
@@ -416,12 +459,13 @@ boardlens/
 | --- | --- | --- |
 | 解析官方 `.eprj3` 样例 | `python -m boardlens scan tests/fixtures/example` 输出 3 图页 / 1 PCB / 12 元件 / 2 网络 | 通过 |
 | 工程体检规则可触发 | 5 个案例覆盖 BOM004、NET001、NET002、diff | 通过（5/5） |
-| 单元/集成测试 | `python -m unittest discover -s tests -t . -v` | 通过（58 个） |
+| 单元/集成测试 | `python -m unittest discover -s tests -t . -v` | 通过（63 个） |
 | CLI 可用 | `scan` / `review` / `diff` / `mcp` / `agent` 五个子命令 | 通过（agent 用 mock 模型测试） |
 | 报告格式 | Markdown / HTML / JSON 三种输出 | 通过 |
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` 返回 2 | 通过 |
 | MCP 接入 | initialize / tools/list / tools/call + stdio 子进程测试 | 通过 |
-| Qwen HTTP 协议 | 本地 OpenAI 兼容 mock：请求体、鉴权、工具调用、HTTP 错误 | 通过 |
+| 多服务商兼容 | Qwen 默认；DeepSeek/OpenAI/Ollama/custom 通过环境变量或 `--provider` 切换 | 通过（本地 mock） |
+| OpenAI HTTP 协议 | 本地 mock：请求体、鉴权、工具调用、HTTP 错误 | 通过 |
 | 真实 `qwen-plus` 调用 | 体检与改版对比均已用真实 Key 跑通（2026-12-05，3412 / 2870 tokens，trace 见 `docs/agent.md`） | 通过 |
 | 一键配置与启动 | 双击 `run.cmd`，或 `python start.py --check` 通过 | 通过 |
 | GitHub 公开仓库 + 持续提交 | 已推送 Public 仓库（30+ 个提交），后续按周末迭代 | 通过（已推送） |
@@ -434,7 +478,7 @@ boardlens/
 
 - [x] 中文 README（安装、运行命令、案例预期结果、验收表）
 - [x] 至少 3 个可运行测试案例（实际 5 个）
-- [x] 自动化测试（58 个，unittest）
+- [x] 自动化测试（63 个，unittest）
 - [x] 演示用的真实 `.eprj3` 样例
 - [x] Qwen function calling Agent + 可复现 trace
 - [x] 一键配置与启动（`run.cmd` / `start.py`）

@@ -17,7 +17,7 @@ from typing import Any
 
 from .checks import review_project
 from .diff import diff_projects, render_json as render_diff_json
-from .llm import ChatResult, LLMError, QwenClient
+from .llm import ChatResult, LLMClient, LLMError
 from .parser import ParseError, load_project
 from .report import project_to_dict
 
@@ -427,7 +427,7 @@ class BoardLensAgent:
 def run_cli(args: Any) -> int:
     """CLI 的 agent 子命令。与 main() 分开，便于测试时替换模型。"""
     try:
-        client = QwenClient.from_env()
+        client = LLMClient.from_env(provider=getattr(args, "provider", None))
         if getattr(args, "model", None):
             client.model = args.model
         if getattr(args, "base_url", None):

@@ -1,20 +1,20 @@
-# BoardLens Agent：Qwen 接入、成本与验证
+# BoardLens Agent：模型接入、成本与验证
 
-本文档面向参赛者本人，说明如何用阿里云百炼的 Qwen 跑通 Agent，以及如何把成本控制在 50 元以内。
+本文档说明如何跑通 Agent、切换模型服务商，以及把成本控制在 50 元以内。默认使用阿里云百炼的 Qwen，也支持 DeepSeek、OpenAI、本地 Ollama 和任意 OpenAI 兼容端点。
 
 ---
 
-## 1. 为什么用 Qwen
+## 1. 为什么默认用 Qwen
 
 - 阿里云百炼提供 OpenAI 兼容接口，`qwen-plus` 支持 function calling，正好匹配 BoardLens 的工具调用循环。
 - 新用户有免费额度，个人开发 + 录视频的量通常用不完；50 元作为超额保险。
 - 不需要自建模型、不需要 GPU，一台普通 Windows 笔记本即可。
 
-BoardLens 只依赖标准库 `urllib` 调 HTTP，不装 SDK，也不把 Key 写进代码。
+BoardLens 只依赖标准库 `urllib` 调 HTTP，不装 SDK，也不把 Key 写进代码。模型层是通用的：任何支持 `/chat/completions` 和 tool calling 的服务都能接。换服务商只改环境变量或 `--provider`，不改代码。
 
 ---
 
-## 2. 开通步骤（用户操作）
+## 2. 开通 Qwen（默认服务商，可选）
 
 1. 打开 [阿里云百炼](https://bailian.console.aliyun.com/)，用阿里云账号登录。
 2. 按控制台提示完成**实名认证**。16 岁可以尝试；如果支付宝环节要求监护人，请让家长协助，**不要借用他人身份或账号**。
@@ -37,9 +37,24 @@ BoardLens 只依赖标准库 `urllib` 调 HTTP，不装 SDK，也不把 Key 写�
 
 ## 3. 配置环境变量
 
+### 3.1 选择服务商
+
+| `--provider` | 默认地址 | 默认模型 | Key 环境变量 |
+| --- | --- | --- | --- |
+| `qwen` | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` | `DASHSCOPE_API_KEY` |
+| `deepseek` | `https://api.deepseek.com/v1` | `deepseek-chat` | `DEEPSEEK_API_KEY` |
+| `openai` | `https://api.openai.com/v1` | `gpt-4o-mini` | `OPENAI_API_KEY` |
+| `ollama` | `http://127.0.0.1:11434/v1` | `qwen2.5:7b` | 不需要 |
+| `custom` | `BOARDLENS_BASE_URL` | `BOARDLENS_MODEL` | `BOARDLENS_API_KEY` |
+
+也可以不设 `BOARDLENS_PROVIDER`，只设服务商专属 Key，客户端会自动识别。`BOARDLENS_API_KEY` 可以统一覆盖任意服务商的 Key；`BOARDLENS_MODEL`、`BOARDLENS_BASE_URL` 可覆盖默认值。旧版 `DASHSCOPE_API_KEY` 配置继续有效。
+
+### 3.2 Qwen（默认）
+
 PowerShell（当前窗口有效）：
 
 ```powershell
+$env:BOARDLENS_PROVIDER = "qwen"
 $env:DASHSCOPE_API_KEY = "sk-你的Key"
 $env:BOARDLENS_MODEL = "qwen-plus"
 ```
@@ -52,10 +67,34 @@ $env:BOARDLENS_TIMEOUT = "60"
 $env:BOARDLENS_MAX_TOKENS = "1200"
 ```
 
+### 3.3 DeepSeek
+
+```powershell
+$env:BOARDLENS_PROVIDER = "deepseek"
+$env:DEEPSEEK_API_KEY = "sk-你的Key"
+# $env:BOARDLENS_MODEL = "deepseek-chat"   # 默认值
+```
+
+### 3.4 任意 OpenAI 兼容端点
+
+```powershell
+$env:BOARDLENS_PROVIDER = "custom"
+$env:BOARDLENS_BASE_URL = "https://your-endpoint/v1"
+$env:BOARDLENS_API_KEY = "sk-你的Key"
+$env:BOARDLENS_MODEL = "your-model"
+```
+
+### 3.5 本地 Ollama
+
+```powershell
+$env:BOARDLENS_PROVIDER = "ollama"
+# 默认 http://127.0.0.1:11434/v1，模型 qwen2.5:7b
+```
+
 检查是否设置成功（不要显示完整 Key）：
 
 ```powershell
-if ($env:DASHSCOPE_API_KEY) { "Key 已设置，长度 " + $env:DASHSCOPE_API_KEY.Length } else { "未设置" }
+python -c "import os; print('SET' if os.environ.get('BOARDLENS_API_KEY') or os.environ.get('DASHSCOPE_API_KEY') or os.environ.get('DEEPSEEK_API_KEY') or os.environ.get('OPENAI_API_KEY') or os.environ.get('BOARDLENS_PROVIDER') == 'ollama' else 'NOT_SET')"
 ```
 
 **不要把 Key 写进** `.env`、README、测试文件、截图或视频。仓库的 `.gitignore` 已忽略 `out/` 和日志；提交前再搜一遍 `sk-`。
@@ -143,7 +182,8 @@ trace 不包含 API Key；但可能包含工程路径、位号、网络名，分
 
 | 项目 | 命令/方式 | 状态 |
 | --- | --- | --- |
-| Qwen HTTP 请求体、鉴权、工具调用解析 | `python -m unittest tests.test_http_client -v`（本地 mock） | 通过 |
+| 多服务商配置 | `python -m unittest tests.test_llm -v`（Qwen/DeepSeek/OpenAI/Ollama/custom） | 通过 |
+| OpenAI HTTP 请求体、鉴权、工具调用解析 | `python -m unittest tests.test_http_client -v`（本地 mock） | 通过 |
 | Agent 循环、非法参数、预算、trace | `python -m unittest tests.test_agent -v` | 通过 |
 | 真实 `qwen-plus` 体检 | `python -m boardlens agent "..." --project tests/fixtures/example --trace out/agent-trace.jsonl` | 通过（2026-12-05，qwen-plus，3412 tokens，1 次工具调用，stop final） |
 | 真实 `qwen-plus` 改版 | 对比 `tests/fixtures/example` 与 `out/demo-v2` | 通过（2026-12-05，qwen-plus，2870 tokens，1 次工具调用，stop final）；复现命令已修正为 `python -m boardlens diff` |
@@ -178,12 +218,12 @@ trace：out/agent-diff-trace.jsonl
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
-| `未设置 DASHSCOPE_API_KEY` | 环境变量没设或新开了终端 | 重新执行第 3 节 |
+| `未设置 ... 的 API Key` | 环境变量没设或新开了终端 | 重新执行第 3 节；确认 `BOARDLENS_PROVIDER` 与 Key 匹配 |
 | `模型接口返回 HTTP 401` | Key 错误/过期/没开通百炼 | 到百炼控制台重新创建 Key |
 | `阿里云账号欠费或未结清` | 账号有未付账单/余额不足（`code=Arrearage`） | 到 https://billing-cost.console.aliyun.com/home 结清；免费额度不等于不会欠费 |
 | `模型接口返回 HTTP 429` | 免费额度用完或并发限制 | 看控制台额度；降低频率；必要时充值 |
 | `模型接口超时` | 网络不稳 | 重试；调大 `BOARDLENS_TIMEOUT`；换网络 |
-| `模型返回没有 choices` | 接口返回格式异常/模型不支持 | 换 `qwen-plus`；检查 `DASHSCOPE_BASE_URL` |
+| `模型返回没有 choices` | 接口返回格式异常/模型不支持 | 换支持 function calling 的模型；检查 `BOARDLENS_BASE_URL` 是否指向 `/v1` |
 | Agent 反复调同一个工具 | 问题太模糊 | 在问题里给出工程路径和关注点；降低 `--max-steps` |
 | 中文乱码 | Windows 终端编码 | `chcp 65001`；或输出重定向到文件 |
 | 真实调用失败但测试通过 | 测试用的是 mock，不访问网络 | 这是正常的；按上表补真实验证 |

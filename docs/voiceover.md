@@ -141,9 +141,9 @@ python demo.py --record --wait
 >
 > 这次我让它对比旧版和新版。可以看到它调用了 boardlens_diff，返回 R1 的改值影响，并给出复现命令。Agent 有 6 轮、12 次工具调用、20 万 token 的硬上限，每次调用都写进 trace，评审可以复现。
 
-### 测试（画面：58 tests / 5 cases）
+### 测试（画面：63 tests / 5 cases）
 
-> 58 项自动化测试，覆盖解析、15 条规则、diff、MCP、HTTP 客户端和 Agent 循环。5 个可运行案例，覆盖干净工程、缺封装、未连接焊盘、单焊盘网络和改值 diff。
+> 63 项自动化测试，覆盖解析、15 条规则、diff、MCP、HTTP 客户端和 Agent 循环。5 个可运行案例，覆盖干净工程、缺封装、未连接焊盘、单焊盘网络和改值 diff。
 
 ### 收尾（画面：GitHub）
 
@@ -203,7 +203,7 @@ python demo.py --record --wait
 
 - [ ] 画面里没有 API Key、密码、个人邮箱
 - [ ] 没有未提交的代码改动（`git status` 干净）
-- [ ] 58 项测试显示 OK
+- [ ] 63 项测试显示 OK
 - [ ] Agent 段显示 `tools 1` 和 `stop final`
 - [ ] 视频里有 GitHub 地址
 - [ ] 标题/简介带 `#嘉立创EDA AI生态热身赛`

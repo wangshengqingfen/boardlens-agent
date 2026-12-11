@@ -5,7 +5,7 @@
     python demo.py
     python demo.py --record          # 同时录屏到 out/screen-raw.mp4
     python demo.py --record --wait   # 每步按 Enter 继续，方便配音
-    python demo.py --no-agent        # 不调用 Qwen，只跑离线步骤
+    python demo.py --no-agent        # 不调用模型，只跑离线步骤
 
 设计目标：演示时不需要记多条命令，也不用来回切换窗口。
 """
@@ -35,6 +35,20 @@ AGENT_QUESTION = (
     "对比旧版 tests/fixtures/example 和新版 out/demo-v2，"
     "调用 boardlens_diff，说明 R1 改值的影响；给出复现命令。"
 )
+
+MODEL_KEY_ENVS = (
+    "BOARDLENS_API_KEY",
+    "DASHSCOPE_API_KEY",
+    "DEEPSEEK_API_KEY",
+    "OPENAI_API_KEY",
+)
+
+
+def _has_model_key() -> bool:
+    """Ollama 不需要 Key；其他兼容服务至少要有一个 Key。"""
+    if os.environ.get("BOARDLENS_PROVIDER", "").strip().lower() == "ollama":
+        return True
+    return any(os.environ.get(name, "").strip() for name in MODEL_KEY_ENVS)
 
 
 def _configure_stdout() -> None:
@@ -141,7 +155,7 @@ def _pause(seconds: float, wait: bool = False) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="BoardLens 一键演示")
     parser.add_argument("--record", action="store_true", help="同时录屏到 out/screen-raw.mp4")
-    parser.add_argument("--no-agent", action="store_true", help="不调用 Qwen，只跑离线步骤")
+    parser.add_argument("--no-agent", action="store_true", help="不调用模型，只跑离线步骤")
     parser.add_argument("--wait", action="store_true", help="每步结束后按 Enter 再继续，方便配音")
     parser.add_argument("--pause", type=float, default=2.5, help="步骤间隔秒数，默认 2.5")
     parser.add_argument("--project", default="tests/fixtures/example", help="体检工程路径")
@@ -186,10 +200,10 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.no_agent:
             print("\n=== 4/4 Agent（已跳过） ===", flush=True)
-            print("按 --no-agent 跳过 Qwen 调用。", flush=True)
-        elif not os.environ.get("DASHSCOPE_API_KEY"):
+            print("按 --no-agent 跳过模型调用。", flush=True)
+        elif not _has_model_key():
             print("\n=== 4/4 Agent（未配置 Key，跳过） ===", flush=True)
-            print("设置 DASHSCOPE_API_KEY 后，去掉 --no-agent 再运行。", flush=True)
+            print("设置 BOARDLENS_API_KEY（或对应服务商的 Key）后，去掉 --no-agent 再运行。", flush=True)
         else:
             print("\n=== 4/4 Agent 改版分析 ===", flush=True)
             print('$ python -m boardlens agent "..." --project ... --trace out/agent-trace.jsonl', flush=True)

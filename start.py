@@ -25,6 +25,41 @@ PY = sys.executable
 MIN_PYTHON = (3, 10)
 FFMPEG_FALLBACK = Path(r"C:\ffmpeg\bin\ffmpeg.exe")
 
+PROVIDER_LABELS = {
+    "qwen": "阿里云百炼 Qwen",
+    "deepseek": "DeepSeek",
+    "openai": "OpenAI",
+    "ollama": "本地 Ollama（不需要 Key）",
+    "custom": "其他 OpenAI 兼容服务",
+}
+PROVIDER_KEY_ENVS = {
+    "qwen": "DASHSCOPE_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
+    "openai": "OPENAI_API_KEY",
+    "ollama": "",
+    "custom": "BOARDLENS_API_KEY",
+}
+PROVIDER_KEY_URLS = {
+    "qwen": "https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key",
+    "deepseek": "https://platform.deepseek.com/api_keys",
+    "openai": "https://platform.openai.com/api-keys",
+    "ollama": "https://ollama.com/",
+    "custom": "",
+}
+
+
+def _detect_provider() -> str:
+    explicit = os.environ.get("BOARDLENS_PROVIDER", "").strip().lower()
+    if explicit in PROVIDER_LABELS:
+        return explicit
+    if os.environ.get("DEEPSEEK_API_KEY", "").strip():
+        return "deepseek"
+    if os.environ.get("DASHSCOPE_API_KEY", "").strip():
+        return "qwen"
+    if os.environ.get("OPENAI_API_KEY", "").strip():
+        return "openai"
+    return "qwen"
+
 
 def _configure_stdout() -> None:
     for stream in (sys.stdout, sys.stderr):
@@ -52,13 +87,38 @@ def _ffmpeg_path() -> Path | None:
     return None
 
 
-def _has_key() -> bool:
-    return bool(os.environ.get("DASHSCOPE_API_KEY"))
+def _has_key(provider: str) -> bool:
+    if provider == "ollama":
+        return True
+    if provider == "custom" and not os.environ.get("BOARDLENS_BASE_URL", "").strip():
+        return False
+    key_env = PROVIDER_KEY_ENVS.get(provider, "")
+    if os.environ.get("BOARDLENS_API_KEY", "").strip():
+        return True
+    return bool(key_env and os.environ.get(key_env, "").strip())
 
 
-def _prompt_key() -> bool:
-    print("\n未检测到 DASHSCOPE_API_KEY。", flush=True)
-    print("请粘贴阿里云百炼 API Key（输入不显示；直接回车跳过）：", flush=True)
+def _prompt_key(provider: str) -> bool:
+    label = PROVIDER_LABELS.get(provider, provider)
+    if provider == "ollama":
+        os.environ["BOARDLENS_PROVIDER"] = "ollama"
+        _ok("使用本地 Ollama，不需要 API Key；请确认 ollama 服务已启动")
+        return True
+
+    if provider == "custom":
+        base_url = input("OpenAI 兼容接口地址（例如 https://api.deepseek.com/v1）：").strip()
+        if not base_url:
+            print("已跳过；Agent 步骤会自动禁用，scan/review/diff 仍可用。", flush=True)
+            return False
+        model = input("模型名（例如 deepseek-chat）：").strip() or "deepseek-chat"
+        os.environ["BOARDLENS_BASE_URL"] = base_url.rstrip("/")
+        os.environ["BOARDLENS_MODEL"] = model
+
+    key_url = PROVIDER_KEY_URLS.get(provider, "")
+    print(f"\n未检测到 {label} 的 API Key。", flush=True)
+    if key_url:
+        print(f"Key 页面：{key_url}", flush=True)
+    print("请粘贴 API Key（输入不显示；直接回车跳过）：", flush=True)
     try:
         key = getpass.getpass("API Key: ").strip()
     except (EOFError, KeyboardInterrupt):
@@ -68,22 +128,40 @@ def _prompt_key() -> bool:
         print("已跳过；Agent 步骤会自动禁用，scan/review/diff 仍可用。", flush=True)
         return False
 
-    os.environ["DASHSCOPE_API_KEY"] = key
-    os.environ.setdefault("BOARDLENS_MODEL", "qwen-plus")
-    _ok("本次会话 Key 已设置（不会写入仓库）")
+    os.environ["BOARDLENS_PROVIDER"] = provider
+    os.environ["BOARDLENS_API_KEY"] = key
+    default_model = {
+        "qwen": "qwen-plus",
+        "deepseek": "deepseek-chat",
+        "openai": "gpt-4o-mini",
+    }.get(provider, "gpt-4o-mini")
+    os.environ.setdefault("BOARDLENS_MODEL", default_model)
+    _ok(f"本次会话 {label} Key 已设置（不会写入仓库）")
 
     if os.name == "nt":
         answer = input("保存到当前 Windows 用户环境变量，之后不用每次输入？[Y/n] ").strip().lower()
         if answer in ("", "y", "yes"):
-            result = subprocess.run(
-                ["setx", "DASHSCOPE_API_KEY", key],
-                capture_output=True,
-                text=True,
-            )
-            if result.returncode == 0:
-                _ok("已保存到用户环境变量；新开的终端会自动读取")
+            values = [("BOARDLENS_PROVIDER", provider), ("BOARDLENS_API_KEY", key)]
+            if provider == "custom":
+                values.extend(
+                    [
+                        ("BOARDLENS_BASE_URL", os.environ["BOARDLENS_BASE_URL"]),
+                        ("BOARDLENS_MODEL", os.environ["BOARDLENS_MODEL"]),
+                    ]
+                )
+            failed = False
+            for name, value in values:
+                result = subprocess.run(
+                    ["setx", name, value],
+                    capture_output=True,
+                    text=True,
+                )
+                if result.returncode != 0:
+                    failed = True
+            if failed:
+                _warn("部分环境变量保存失败；本次仍可使用，下次需重新输入")
             else:
-                _warn("保存失败；本次仍可使用，下次需重新输入")
+                _ok("已保存到用户环境变量；新开的终端会自动读取")
     return True
 
 
@@ -108,7 +186,7 @@ def _check_files() -> bool:
     return True
 
 
-def _check() -> int:
+def _check(provider: str) -> int:
     print("BoardLens 环境与功能检查", flush=True)
     print("=" * 36, flush=True)
 
@@ -126,10 +204,10 @@ def _check() -> int:
     else:
         _warn("未找到 ffmpeg；scan/review/diff/agent 仍可用，只是不能自动录屏")
 
-    if _has_key():
-        _ok("DASHSCOPE_API_KEY 已设置（Agent 可用）")
+    if _has_key(provider):
+        _ok(f"{PROVIDER_LABELS.get(provider, provider)} 已配置（Agent 可用）")
     else:
-        _warn("DASHSCOPE_API_KEY 未设置；Agent 会跳过，离线功能不受影响")
+        _warn(f"{PROVIDER_LABELS.get(provider, provider)} 未配置 Key；Agent 会跳过，离线功能不受影响")
 
     version = subprocess.run(
         [PY, "-m", "boardlens", "--version"],
@@ -172,18 +250,18 @@ def _check() -> int:
         return 1
 
     print("\n检查完成。", flush=True)
-    if _has_key():
+    if _has_key(provider):
         print("Agent 未在 check 中自动调用（会消耗 token）；直接运行 python start.py 即可验证。", flush=True)
     else:
         print("设置 Key 后运行 python start.py，Agent 步骤会自动启用。", flush=True)
     return 0
 
 
-def _run_demo(record: bool, no_agent: bool, wait: bool, pause: float) -> int:
+def _run_demo(record: bool, no_agent: bool, wait: bool, pause: float, provider: str) -> int:
     demo_args = ["demo.py"]
     if record:
         demo_args.append("--record")
-    if no_agent or not _has_key():
+    if no_agent or not _has_key(provider):
         demo_args.append("--no-agent")
     if wait or record:
         demo_args.append("--wait")
@@ -196,7 +274,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="BoardLens 一键配置与启动")
     parser.add_argument("--check", action="store_true", help="只检查环境与离线功能")
     parser.add_argument("--record", action="store_true", help="录演示视频（每步按 Enter）")
-    parser.add_argument("--no-agent", action="store_true", help="不调用 Qwen")
+    parser.add_argument("--no-agent", action="store_true", help="不调用模型")
+    parser.add_argument(
+        "--provider",
+        choices=list(PROVIDER_LABELS),
+        help="模型服务商；默认按环境变量识别，识别不到用 qwen",
+    )
     parser.add_argument("--wait", action="store_true", help="每步按 Enter 再继续")
     parser.add_argument("--pause", type=float, default=2.5, help="不等待时每步间隔秒数")
     return parser
@@ -205,15 +288,17 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     _configure_stdout()
     args = build_parser().parse_args(argv)
+    provider = args.provider or _detect_provider()
+    os.environ["BOARDLENS_PROVIDER"] = provider
 
     if args.check:
-        return _check()
+        return _check(provider)
 
-    print("BoardLens Agent（板鉴智能体）一键启动", flush=True)
-    print("=" * 40, flush=True)
+    print(f"BoardLens Agent（板鉴智能体）一键启动 · {PROVIDER_LABELS.get(provider, provider)}", flush=True)
+    print("=" * 48, flush=True)
 
-    if not args.no_agent and not _has_key():
-        _prompt_key()
+    if not args.no_agent and not _has_key(provider):
+        _prompt_key(provider)
 
     if args.record and not _ffmpeg_path():
         _warn("未找到 ffmpeg，本次不录屏；先安装 ffmpeg 再运行 --record")
@@ -221,12 +306,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.no_agent:
         print("已选择离线模式：scan / review / diff 可用，Agent 跳过。", flush=True)
-    elif not _has_key():
+    elif not _has_key(provider):
         print("未配置 Key：本次自动跳过 Agent，离线功能完整可用。", flush=True)
     else:
         print("Key 已就绪：将运行完整功能（含 Agent）。", flush=True)
 
-    return _run_demo(args.record, args.no_agent, args.wait, args.pause)
+    return _run_demo(args.record, args.no_agent, args.wait, args.pause, provider)
 
 
 if __name__ == "__main__":

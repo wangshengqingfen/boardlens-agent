@@ -130,7 +130,7 @@ Get-Content out\agent-trace.jsonl | Select-Object -First 5
 
 **旁白**：
 
-> 项目有 58 个测试和 5 个可运行案例。Agent 和 HTTP 协议用脚本化模型和本地 mock 覆盖，所以没有 Key 也能在 CI 里跑；真实 `qwen-plus` 的验证记录在 docs/agent.md。
+> 项目有 63 个测试和 5 个可运行案例。Agent 和 HTTP 协议用脚本化模型和本地 mock 覆盖，所以没有 Key 也能在 CI 里跑；真实 `qwen-plus` 的验证记录在 docs/agent.md。
 
 ### 3:25–3:45 收尾
 

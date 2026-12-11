@@ -9,6 +9,7 @@ from pathlib import Path
 from . import __version__
 from .agent import run_cli as run_agent_cli
 from .checks import review_project
+from .llm import PROVIDERS
 from .diff import diff_projects, render_json as render_diff_json, render_markdown as render_diff_markdown, summary_text as diff_summary
 from .mcp import run_server
 from .parser import ParseError, load_project
@@ -48,10 +49,15 @@ def build_parser() -> argparse.ArgumentParser:
     mcp = sub.add_parser("mcp", help="启动 MCP stdio server")
     mcp.add_argument("--project", help="默认工程路径，工具调用时可省略 project 参数")
 
-    agent = sub.add_parser("agent", help="用自然语言驱动工程体检（需要 DASHSCOPE_API_KEY）")
+    agent = sub.add_parser("agent", help="用自然语言驱动工程体检（支持 Qwen/DeepSeek/OpenAI/Ollama）")
     agent.add_argument("question", nargs="?", help="要问 Agent 的问题；不填则做默认体检")
     agent.add_argument("--project", help="默认 .eprj3 工程路径")
-    agent.add_argument("--model", help="覆盖模型，如 qwen-plus / qwen-turbo")
+    agent.add_argument(
+        "--provider",
+        choices=list(PROVIDERS),
+        help="模型服务商：qwen/deepseek/openai/ollama/custom；默认按环境变量自动识别",
+    )
+    agent.add_argument("--model", help="覆盖模型，如 deepseek-chat / qwen-plus / gpt-4o-mini")
     agent.add_argument("--base-url", help="覆盖 OpenAI 兼容接口地址")
     agent.add_argument("--max-tokens", type=int, help="单次回复的 max_tokens")
     agent.add_argument("--trace", help="把完整对话写入 JSONL trace")

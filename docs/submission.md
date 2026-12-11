@@ -1,4 +1,4 @@
-﻿# 报名与提交资料（AI Agent 赛道）
+# 报名与提交资料（AI Agent 赛道）
 
 > 用途：复制到赛事报名页 / 提交页。带 `<...>` 的内容请在提交前替换成真实信息。
 > 赛事官网：https://oshwhub.com/activities/ai-hardware-tool-ecosystem
@@ -51,7 +51,7 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 - **解析**：按 `outer||inner|` 拆分记录，按 `DOCHEAD` 分文档，读取工程索引 `profile` 定位图页/PCB；把原理图与 PCB 按位号合并，解决“原理图封装为 null、封装只在 PCB”这一常见情况。
 - **规则**：15 条稳定编号的规则，覆盖 BOM（BOM001–005）、网络（NET001–004）、工程（PRJ001–006）。规则只做静态检查，不替代 DRC/ERC。
 - **工具**：`boardlens_scan` 快速体检；`boardlens_review` 完整 JSON；`boardlens_diff` 两版工程影响；`boardlens_rules` 查规则含义。
-- **Agent**：Qwen 通过 OpenAI 兼容接口做 function calling；最多 6 轮、12 次工具调用、20 万 token；达到上限后只做一次“不调工具”的总结。
+- **Agent**：模型通过 OpenAI 兼容接口做 function calling（默认 Qwen，可切换 DeepSeek/OpenAI/Ollama）；最多 6 轮、12 次工具调用、20 万 token；达到上限后只做一次“不调工具”的总结。
 - **trace**：assistant / tool / final 三类 JSONL 记录，包含 model、usage、工具参数和结果，便于复现。
 
 ### 4.3 技术亮点
@@ -61,11 +61,11 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 - **改版影响分类**：不是文本 diff，而是按位号/焊盘网络比较，能识别“网络改名但引脚集合不变”。
 - **成本可控**：`max_tokens`、轮数、工具次数、总 token 四道上限；只发摘要，不发整工程。
 - **只读安全**：模型没有写文件工具，不能改工程。
-- **可验证**：5 个案例 + 58 个测试，其中 Agent/HTTP 用脚本化 FakeModel 和本地 OpenAI 兼容 mock 覆盖。
+- **可验证**：5 个案例 + 63 个测试，其中 Agent/HTTP 用脚本化 FakeModel 和本地 OpenAI 兼容 mock 覆盖。
 
 ### 4.4 当前进度
 
-- 已完成：解析器、15 条规则、diff、三种报告、CLI、MCP server、Qwen 客户端、Agent 工具循环、trace、5 个案例、58 个测试、中文 README、规则/Agent/演示/报名文档、GitHub Actions 配置、一键配置启动（`run.cmd` / `start.py`）；GitHub 公开仓库已推送（30+ 个提交）。
+- 已完成：解析器、15 条规则、diff、三种报告、CLI、MCP server、OpenAI 兼容模型客户端（Qwen/DeepSeek/OpenAI/Ollama）、Agent 工具循环、trace、5 个案例、63 个测试、中文 README、规则/Agent/演示/报名文档、GitHub Actions 配置、一键配置启动（`run.cmd` / `start.py`）；GitHub 公开仓库已推送（30+ 个提交）。
 - 待完成：演示视频录制、报名立项。真实 `qwen-plus` 体检与改版对比均已跑通（3412 / 2870 tokens，trace 见 `docs/agent.md`）。
 - 后续：规则抑制配置、设计变体、多板按板检查、原理图导线网络追踪。
 
@@ -78,13 +78,13 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 面向嘉立创EDA .eprj3 工程的改版评审与交付前自检。硬件工程师改一个电阻值、换封装或改网络名后，要人眼对照原理图/PCB、BOM 和贴片文件；.eprj3 是软件可读的结构化记录，但人很难直接 review，通用 AI 又缺少稳定入口，容易编造位号、规则和结论。
 
 2. 核心功能：
-BoardLens Agent 用 Qwen 的 function calling 调用 4 个确定性工具：boardlens_scan（体检）、boardlens_review（完整 JSON）、boardlens_diff（两版影响）、boardlens_rules（规则解释）。覆盖 BOM001-005、NET001-004、PRJ001-006 共 15 条规则，输出中文结论、按错误>警告>提示排序的修复清单、电气/制造/装配/文档影响分类和可复现 CLI 命令。模型只负责选工具与解释，所有数字由代码计算，且有 6 轮/12 次工具/20 万 token 上限和 JSONL trace。
+BoardLens Agent 用模型的 function calling（默认 Qwen，可切换 DeepSeek/OpenAI/Ollama 等 OpenAI 兼容服务）调用 4 个确定性工具：boardlens_scan（体检）、boardlens_review（完整 JSON）、boardlens_diff（两版影响）、boardlens_rules（规则解释）。覆盖 BOM001-005、NET001-004、PRJ001-006 共 15 条规则，输出中文结论、按错误>警告>提示排序的修复清单、电气/制造/装配/文档影响分类和可复现 CLI 命令。模型只负责选工具与解释，所有数字由代码计算，且有 6 轮/12 次工具/20 万 token 上限和 JSONL trace。
 
 3. EDA 接入方案：
 直接读取 .eprj3 文件夹工程：按 outer||inner| 解析记录，按 DOCHEAD 分文档，用工程索引 profile 定位 sch/<schematic>/<sheet>.esch2 与 pcb/<pcb>.epcb2；把原理图与 PCB 按位号合并，解决原理图封装为 null 的问题。工具层同时提供 CLI 与 MCP server，可被 Agent、IDE 或 CI 调用；不需要模型 Key 也能离线跑 scan/review/diff。
 
 4. 预期交付与验证：
-交付可运行 Python 包、CLI、MCP server、5 个可运行案例、58 项自动化测试、中文 README、规则文档和 3 分 30 秒演示视频。用官方 .eprj3 样例做基线（3 图页/1 PCB/12 元件/2 网络/3 行 BOM），再用变异工程验证 BOM004、NET001、NET002 和 R1 改值 diff；真实 qwen-plus 体检与改版对比已跑通（3412/2870 tokens），结果与工具输出一致。
+交付可运行 Python 包、CLI、MCP server、5 个可运行案例、63 项自动化测试、中文 README、规则文档和 3 分 30 秒演示视频。用官方 .eprj3 样例做基线（3 图页/1 PCB/12 元件/2 网络/3 行 BOM），再用变异工程验证 BOM004、NET001、NET002 和 R1 改值 diff；真实 qwen-plus 体检与改版对比已跑通（3412/2870 tokens），结果与工具输出一致。
 ```
 
 ---
@@ -95,7 +95,7 @@ BoardLens Agent 用 Qwen 的 function calling 调用 4 个确定性工具：boar
 | --- | --- | --- |
 | 解析官方 `.eprj3` 样例 | `python -m boardlens scan tests/fixtures/example` 输出 3 图页 / 1 PCB / 12 元件 / 2 网络 | 通过 |
 | 工程体检规则可触发 | 5 个案例覆盖 BOM004、NET001、NET002、diff | 通过（5/5） |
-| 自动化测试 | `python -m unittest discover -s tests -t . -v` | 通过（58 个） |
+| 自动化测试 | `python -m unittest discover -s tests -t . -v` | 通过（63 个） |
 | CLI | `scan` / `review` / `diff` / `mcp` / `agent` | 通过（agent 用 mock 模型测试） |
 | 报告格式 | Markdown / HTML / JSON | 通过 |
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` 返回 2 | 通过 |
@@ -146,7 +146,7 @@ git config core.sshCommand
 
 - [x] GitHub 仓库是 **Public**
 - [x] README 是中文，包含安装、运行命令、5 个案例预期结果、目标验收表
-- [ ] `python -m unittest discover -s tests -t .` 在干净 clone 上通过（58 个）
+- [ ] `python -m unittest discover -s tests -t .` 在干净 clone 上通过（63 个）
 - [ ] `python examples/run_cases.py` 输出 5/5
 - [x] 真实 `qwen-plus` 体检已跑通（2026-12-05，3412 tokens），trace 见 `docs/agent.md`
 - [x] 真实 `qwen-plus` 改版对比已跑通，trace 已保存
