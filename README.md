@@ -67,6 +67,7 @@ out/agent-trace.jsonl（完整对话与工具结果）
 | 工程体检 | `boardlens scan` | 图页/PCB/元件/网络/BOM 统计 + 主要问题 |
 | 完整体检报告 | `boardlens review` | Markdown / HTML / JSON，可写入文件 |
 | 改版影响分析 | `boardlens diff` | 增删元件、器件/值/封装/贴片面、引脚网络、网络改名 |
+| 嘉立创官方 DRC | `boardlens jlc --project ...` | 只读调用本机专业版，和静态规则并列对照；需安装嘉立创EDA专业版 |
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` | 达到条件返回退出码 2 |
 | 其他 AI 客户端接入 | `boardlens mcp` | MCP stdio server，暴露 scan/review/diff 三个工具 |
 
@@ -216,6 +217,29 @@ python demo.py --no-agent      # 只跑离线步骤
 python demo.py --pause 8       # 每步间隔 8 秒
 ```
 
+### 5.2 接入嘉立创官方 DRC（可选）
+
+BoardLens 的静态规则不替代嘉立创EDA 的 DRC。安装专业版后可只读调用官方引擎，把两边结果放在同一份报告里：
+
+```powershell
+python -m boardlens jlc --status
+python -m boardlens jlc --project tests\fixtures\example
+python -m boardlens jlc --project tests\fixtures\example --json
+```
+
+官方样例的对照很有说服力：
+
+| 检查 | 结果 |
+| --- | --- |
+| BoardLens 静态规则 | 0 错误 / 0 警告 / 0 提示 |
+| 嘉立创官方 DRC | 15 条：14 × No Connection，1 × Netlist Error |
+
+Studio 的「报告导出」页也有「运行官方 DRC」按钮，会显示分类计数和前 8 条问题。这个功能只读：headless 打开工程、跑 DRC、自动关闭会话，不修改 `.eprj3`、不上传工程。
+
+> 注意：嘉立创目前没有公开的“设计 AI 模型 API”。BoardLens 接入的是官方 EDA/DRC 引擎，不是假装调用嘉立创 AI；等官方开放设计 AI API，再加 provider 适配器。详见 [docs/jlc.md](docs/jlc.md)。
+
+![BoardLens Studio 官方 DRC 入口](docs/images/studio-jlc.png)
+
 ### 手动分步
 
 仓库自带官方 `.eprj3` 样例，位于 `tests/fixtures/example`。
@@ -357,6 +381,7 @@ python examples/run_cases.py
 
 - [Agent 使用与成本控制](docs/agent.md)：模型服务商切换、Qwen 开通、trace、预算、验证记录。
 - [规则说明](docs/rules.md)：每条规则查什么、怎么判、为什么会误报。
+- [嘉立创官方 DRC 接入](docs/jlc.md)：只读桥、CLI/Studio 用法、样例对照与边界。
 - [与嘉立创生态对齐建议](docs/strategy.md)：公开信号、产品定位、三阶段路线图、边界。
 - [演示视频脚本](docs/demo.md)：录屏分镜和旁白。
 - [报名与提交资料](docs/submission.md)：报名页可复制的项目简介、目标验收表、推送步骤。
@@ -369,7 +394,7 @@ python examples/run_cases.py
 python -m unittest discover -s tests -t . -v
 ```
 
-当前共 **79 个测试**，覆盖：
+当前共 **86 个测试**，覆盖：
 
 - 记录格式解析（`outer||inner|`、空 inner、多文档、索引文件）
 - 官方样例的图页/PCB/元件/网络/BOM 数量与器件合并
@@ -378,6 +403,7 @@ python -m unittest discover -s tests -t . -v
 - 改版 diff：值变化、位号重命名、网络改名、无差异
 - MCP：initialize、tools/list、scan/review 调用、未知工具、stdio 子进程
 - 本地 Web UI：`/api/state`、静态文件、scan/review/diff、非法工程、无 Key 的 Agent 错误
+- 嘉立创 DRC 桥：PCB 选择、结果归一化、CLI 调用参数、会话关闭（用 fake runner，不依赖 EDA）
 - 工作流：5 个子智能体的唯一性、工具白名单、角色提示词、未知工作流、改版路径校验、子智能体工具注入
 - CLI：scan JSON、review 写文件、`--fail-on`、`--fail-on-change`、错误路径
 - Agent：工具选择、非法参数、max_steps、max_tool_calls、token 预算、trace、CLI 错误路径
@@ -445,7 +471,8 @@ boardlens/
 │  ├─ mcp.py         # MCP stdio server（JSON-RPC 2.0）
 │  ├─ studio.py      # 本地 Web 界面后端（http.server）
 │  ├─ studio_assets/ # 单页 HTML / CSS / JS，无前端依赖
-│  └─ cli.py         # scan / review / diff / agent / mcp / ui
+│  ├─ jlc.py         # 嘉立创EDA CLI 只读桥：官方 DRC
+│  └─ cli.py         # scan / review / diff / agent / jlc / mcp / ui
 ├─ tests/
 │  ├─ fixtures/example/   # 官方 .eprj3 样例
 │  ├─ helpers.py
@@ -455,6 +482,7 @@ boardlens/
 │  ├─ test_agent.py
 │  ├─ test_workflows.py
 │  ├─ test_http_client.py
+│  ├─ test_jlc.py
 │  └─ test_studio.py
 ├─ examples/
 │  ├─ run_cases.py
@@ -462,11 +490,13 @@ boardlens/
 ├─ docs/
 │  ├─ agent.md
 │  ├─ rules.md
+│  ├─ jlc.md
 │  ├─ demo.md
 │  ├─ voiceover.md
 │  ├─ submission.md
 │  └─ images/
 │     ├─ studio.png
+│     ├─ studio-jlc.png
 │     └─ studio-workflows.png
 ├─ demo.py            # 命令行演示 / 自动录屏
 ├─ start.py           # 一键配置：默认打开 Studio，--demo 跑命令行演示
@@ -509,8 +539,8 @@ boardlens/
 | --- | --- | --- |
 | 解析官方 `.eprj3` 样例 | `python -m boardlens scan tests/fixtures/example` 输出 3 图页 / 1 PCB / 12 元件 / 2 网络 | 通过 |
 | 工程体检规则可触发 | 5 个案例覆盖 BOM004、NET001、NET002、diff | 通过（5/5） |
-| 单元/集成测试 | `python -m unittest discover -s tests -t . -v` | 通过（79 个） |
-| CLI 可用 | `scan` / `review` / `diff` / `mcp` / `agent` / `ui` 六个子命令 | 通过（agent 用 mock 模型测试） |
+| 单元/集成测试 | `python -m unittest discover -s tests -t . -v` | 通过（86 个） |
+| CLI 可用 | `scan` / `review` / `diff` / `agent` / `jlc` / `mcp` / `ui` 七个子命令 | 通过（agent 用 mock 模型测试） |
 | 报告格式 | Markdown / HTML / JSON 三种输出 | 通过 |
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` 返回 2 | 通过 |
 | MCP 接入 | initialize / tools/list / tools/call + stdio 子进程测试 | 通过 |
@@ -519,6 +549,7 @@ boardlens/
 | 真实 `qwen-plus` 调用 | 体检与改版对比均已用真实 Key 跑通（2026-12-05，3412 / 2870 tokens，trace 见 `docs/agent.md`） | 通过 |
 | 一键配置与启动 | 双击 `run.cmd`，或 `python start.py --check` 通过 | 通过 |
 | 本地 Web 界面 | `python -m boardlens ui` 打开 Studio，体检/改版/Agent/报告可用 | 通过（API 测试 + 无头浏览器渲染） |
+| 嘉立创官方 DRC | `boardlens jlc --project ...` 只读调用本机专业版，样例 15 条 vs 静态 0 条 | 通过（真实 EDA 实测） |
 | GitHub 公开仓库 + 持续提交 | 已推送 Public 仓库（30+ 个提交），后续按周末迭代 | 通过（已推送） |
 | 演示视频 | 录屏：体检 → 改版对比 → Agent 工具调用 → 测试 | 待录制 |
 | 报名立项 | 已提交并通过审核 | 通过 |
@@ -529,11 +560,12 @@ boardlens/
 
 - [x] 中文 README（安装、运行命令、案例预期结果、验收表）
 - [x] 至少 3 个可运行测试案例（实际 5 个）
-- [x] 自动化测试（79 个，unittest）
+- [x] 自动化测试（86 个，unittest）
 - [x] 演示用的真实 `.eprj3` 样例
 - [x] Qwen function calling Agent + 可复现 trace
 - [x] 一键配置与启动（`run.cmd` / `start.py`）
 - [x] 本地 Web 界面 BoardLens Studio（体检/改版/Agent/报告）
+- [x] 嘉立创EDA 官方 DRC 只读接入（`jlc`，静态规则与官方签核对照）
 - [x] 成本上限与只读安全边界
 - [x] GitHub 公开仓库（<https://github.com/wangshengqingfen/boardlens-agent>）
 - [x] 真实 `qwen-plus` 体检（2026-12-05，3412 tokens，trace 见 `docs/agent.md`）

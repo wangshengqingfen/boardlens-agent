@@ -21,6 +21,7 @@ from . import __version__
 from .agent import BoardLensAgent, ToolBox
 from .checks import review_project
 from .diff import diff_projects, render_json as render_diff_json, render_markdown as render_diff_markdown, summary_text as diff_summary
+from .jlc import JLCBridge, JLCError, find_executable
 from .llm import LLMClient, LLMError, PROVIDERS
 from .parser import ParseError, load_project
 from .report import project_to_dict, render_html, render_json, render_markdown, summary_text
@@ -186,6 +187,9 @@ class BoardLensHandler(BaseHTTPRequestHandler):
             if path == "/api/state":
                 self._json(200, self._state())
                 return
+            if path == "/api/jlc/status":
+                self._json(200, self._jlc_status())
+                return
             if path == "/favicon.ico":
                 self._send(204, b"", "image/x-icon")
                 return
@@ -240,10 +244,15 @@ class BoardLensHandler(BaseHTTPRequestHandler):
             if path == "/api/agent":
                 self._agent()
                 return
+            if path == "/api/jlc/drc":
+                self._jlc_drc()
+                return
             self._error(404, "接口不存在。")
         except (ParseError, OSError, ValueError) as exc:
             self._error(400, str(exc))
         except LLMError as exc:
+            self._error(400, str(exc))
+        except JLCError as exc:
             self._error(400, str(exc))
         except Exception as exc:  # noqa: BLE001 - 本地工具，返回可读错误即可
             self._error(500, f"服务器错误：{exc}")
@@ -262,8 +271,25 @@ class BoardLensHandler(BaseHTTPRequestHandler):
             "providers": providers,
             "key_available": {name: _key_available(name) for name in PROVIDERS},
             "workflows": list_workflows(),
+            "jlc": self._jlc_status(),
             "rules": "BOM001-005 / NET001-004 / PRJ001-006",
         }
+
+    def _jlc_status(self) -> dict[str, Any]:
+        try:
+            exe = find_executable()
+        except JLCError as exc:
+            return {"ok": False, "available": False, "error": str(exc)}
+        return {"ok": True, "available": True, "exe": exe}
+
+    def _jlc_drc(self) -> None:
+        data = self._read_json()
+        project = str(data.get("project") or self.server.default_project or "").strip()
+        if not project:
+            raise ValueError("请填写 .eprj3 工程路径。")
+        bridge = JLCBridge(exe=str(data.get("exe") or "").strip() or None)
+        result = bridge.run_drc(project, pcb=str(data.get("pcb") or "").strip() or None)
+        self._json(200, {"ok": True, "drc": result})
 
     def _agent(self) -> None:
         data = self._read_json()

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "boardlens"
-version = "0.5.0"
+version = "0.6.0"
 description = "BoardLens Agent（板鉴智能体）— 用 DeepSeek/Qwen 审查嘉立创EDA .eprj3 工程，含本地 Web 界面"
 readme = "README.md"
 requires-python = ">=3.10"

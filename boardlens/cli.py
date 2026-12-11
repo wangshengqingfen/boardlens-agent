@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from . import __version__
 from .agent import run_cli as run_agent_cli
 from .checks import review_project
+from .jlc import JLCBridge, JLCError
 from .llm import PROVIDERS
 from .diff import diff_projects, render_json as render_diff_json, render_markdown as render_diff_markdown, summary_text as diff_summary
 from .mcp import run_server
@@ -73,6 +75,14 @@ def build_parser() -> argparse.ArgumentParser:
     agent.add_argument("--max-tool-calls", type=int, default=12, help="最多工具调用次数（默认 12）")
     agent.add_argument("--max-total-tokens", type=int, default=200_000, help="token 预算（默认 200000）")
 
+    jlc = sub.add_parser("jlc", help="调用嘉立创EDA官方 DRC（只读，需本机安装专业版）")
+    jlc.add_argument("--project", help=".eprj3 工程路径；配合 --status 时可省略")
+    jlc.add_argument("--pcb", help="PCB 名称或 UUID；不填则取第一块 PCB")
+    jlc.add_argument("--exe", help="lceda-pro.exe 路径；默认自动查找")
+    jlc.add_argument("--status", action="store_true", help="只检查 CLI 连接状态，不跑 DRC")
+    jlc.add_argument("--json", action="store_true", help="输出 JSON")
+    jlc.add_argument("--fail-on-error", action="store_true", help="DRC 不通过时返回退出码 2")
+
     return parser
 
 
@@ -109,6 +119,46 @@ def _configure_stdout() -> None:
             pass
 
 
+def _run_jlc(args) -> int:
+    bridge = JLCBridge(args.exe)
+    if args.status:
+        data = bridge.status()
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(f"嘉立创EDA CLI: {data.get('exe')}")
+            if data.get("ok"):
+                doctor = data.get("doctor") or {}
+                mode = data.get("mode") or {}
+                print(f"连接: {doctor.get('connected')}  模式: {mode.get('mode', '?')}")
+            else:
+                print(f"状态: {data.get('error')}")
+        return 0 if data.get("ok") else 1
+
+    if not args.project:
+        print("错误: jlc 需要 --project <工程路径>（或使用 --status）。", file=sys.stderr)
+        return 1
+    result = bridge.run_drc(args.project, pcb=args.pcb)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        pcb = result.get("pcb") or {}
+        counts = result.get("counts") or {}
+        print("嘉立创官方 DRC（只读）")
+        print(f"工程: {result.get('project')}")
+        print(f"PCB: {pcb.get('name')} ({pcb.get('uuid')})")
+        print(f"状态: {result.get('state')}   问题: {result.get('total')}")
+        if counts:
+            print("分类: " + "  ".join(f"{k} {v}" for k, v in counts.items()))
+        for item in (result.get("violations") or [])[:10]:
+            print(f"- [{item.get('type') or item.get('rule')}] {item.get('explanation') or ''}")
+        if result.get("total", 0) > 10:
+            print(f"... 其余 {result['total'] - 10} 条见 --json")
+    if args.fail_on_error and result.get("state") == "failed":
+        return 2
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     _configure_stdout()
     parser = build_parser()
@@ -126,6 +176,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         if args.command == "agent":
             return run_agent_cli(args)
+        if args.command == "jlc":
+            return _run_jlc(args)
         if args.command == "scan":
             project = load_project(args.project)
             review_project(project)
@@ -159,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.fail_on_change and result.has_changes:
                 return 2
             return 0
-    except (ParseError, OSError, ValueError) as exc:
+    except (ParseError, OSError, ValueError, JLCError) as exc:
         print(f"错误: {exc}", file=sys.stderr)
         return 1
     parser.print_help()

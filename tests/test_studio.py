@@ -11,6 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from boardlens import __version__
 from boardlens.studio import create_server
 
 from tests.helpers import clone_project, component_ids, set_attr
@@ -57,7 +58,7 @@ class StudioTests(unittest.TestCase):
     def test_state_and_static(self) -> None:
         status, data = self.request("/api/state")
         self.assertEqual(status, 200)
-        self.assertEqual(data["version"], "0.5.0")
+        self.assertEqual(data["version"], __version__)
         self.assertIn("deepseek", {p["name"] for p in data["providers"]})
         self.assertTrue(data["default_project"].endswith("example"))
         self.assertEqual(

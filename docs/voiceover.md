@@ -19,7 +19,7 @@ python examples\make_demo_variant.py
 
 确认：
 
-- `boardlens 0.5.0`
+- `boardlens 0.6.0`
 - `out\demo-v2` 已生成（R1 值改为 `10k`）
 - `out\report.html` 可选，Studio 里也能生成
 
@@ -66,7 +66,7 @@ Clear-Host
 | 0:45–1:20 | 点「问题清单」，再点「BOM」 | 15 条规则、错误>警告>提示、BOM 归并 |
 | 1:20–2:00 | 点「改版影响」，旧版 `tests\fixtures\example`，新版 `out\demo-v2`，点对比 | R1 空值→10k；只有电气影响；需确认设计意图 |
 | 2:00–3:10 | 点「Agent」，选 DeepSeek，填问题，点运行 | 模型调 `boardlens_diff`；6 轮/12 工具/20 万 token；trace；只读 |
-| 3:10–3:35 | 点「报告导出」生成 HTML；终端跑测试 | HTML/Markdown/JSON；79 测试 + 5 案例 |
+| 3:10–3:35 | 点「报告导出」生成 HTML；点「运行官方 DRC」；终端跑测试 | HTML/Markdown/JSON；静态 0 / 官方 15；86 测试 + 5 案例 |
 | 3:35–3:55 | 切到 GitHub 仓库首页 | 持续提交；话题标签；感谢 |
 
 Agent 问题建议原文：
@@ -150,9 +150,9 @@ Agent 问题建议原文：
 >
 > 它调用了 boardlens_diff，返回 R1 的改值影响，并给出复现命令。Agent 有 6 轮、12 次工具调用、20 万 token 的硬上限，每次调用都写进 trace，评审可以复现。
 
-### 报告与测试（报告导出 / 终端）
+### 报告、官方 DRC 与测试（报告导出 / 终端）
 
-> 报告可以导出 HTML、Markdown 或 JSON，直接发给同事或放进 CI。项目现在有 79 个自动化测试和 5 个可运行案例，覆盖解析、15 条规则、diff、MCP、HTTP 客户端、Agent 循环和 Web 界面。
+> 报告可以导出 HTML、Markdown 或 JSON，直接发给同事或放进 CI。右边还能只读调用嘉立创EDA 的官方 DRC：同一份样例，静态规则 0 条，官方 DRC 15 条。静态规则看工程一致性，官方 DRC 看电气和制造，AI 只解释差异和优先级。项目现在有 86 个自动化测试和 5 个可运行案例；没有 Key 也能在 CI 里跑。
 
 ### 收尾（GitHub）
 
@@ -194,7 +194,7 @@ Agent 问题建议原文：
 - [ ] 画面没有 API Key、密码、邮箱
 - [ ] Studio 能完整走完体检 → 改版 → Agent → 报告
 - [ ] Agent 段显示工具调用与 trace
-- [ ] 79 项测试显示 OK
+- [ ] 86 项测试显示 OK
 - [ ] 视频里有 GitHub 地址
 - [ ] 标题/简介带 `#嘉立创EDA AI生态热身赛`
 - [ ] 时长 3:30–4:00

@@ -168,14 +168,15 @@ out\demo-v2
 - 欠费/额度：按提示去阿里云或 DeepSeek 控制台处理。
 - 网络错误：检查代理；离线时 scan/review/diff 仍然可用。
 
-### 3:10–3:35 报告与测试
+### 3:10–3:35 报告、官方 DRC 与测试
 
 **操作**：
 
 1. 点「报告导出」
 2. 选 HTML，点「生成报告」
 3. 指一下 iframe 里的报告
-4. 切回终端，跑测试
+4. 点「运行官方 DRC」，等约 10 秒，指一下「静态 0 条 / 官方 15 条」的对照
+5. 切回终端，跑测试
 
 ```powershell
 python -m unittest discover -s tests -t . -v
@@ -183,7 +184,7 @@ python -m unittest discover -s tests -t . -v
 
 **旁白**：
 
-> 报告可以导出 HTML、Markdown 或 JSON，直接发给同事或放进 CI。项目现在有 79 个自动化测试和 5 个可运行案例，覆盖解析、15 条规则、diff、MCP、HTTP 客户端、Agent 循环和 Web UI；没有 Key 也能在 CI 里跑。
+> 报告可以导出 HTML、Markdown 或 JSON，直接发给同事或放进 CI。右边还能只读调用嘉立创EDA 的官方 DRC：同一份样例，BoardLens 静态规则是 0 条，官方 DRC 是 15 条。这不是矛盾，而是两层检查——静态规则看工程一致性，官方 DRC 看电气和制造，AI 只解释差异和优先级。项目现在有 86 个自动化测试和 5 个可运行案例；没有 Key 也能在 CI 里跑。
 
 ### 3:35–3:55 收尾
 

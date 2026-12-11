@@ -465,6 +465,41 @@ function downloadReport() {
   URL.revokeObjectURL(url);
 }
 
+async function runJlcDrc() {
+  const button = $("#jlcDrcBtn");
+  const box = $("#jlcDrcResult");
+  setBusy(button, true, "运行中…");
+  box.className = "muted";
+  box.textContent = "正在打开嘉立创EDA 并运行官方 DRC，大约 10–20 秒…";
+  setStatus("运行嘉立创 DRC", "busy");
+  try {
+    const result = await api("/api/jlc/drc", { project: state.project });
+    const drc = result.drc || {};
+    const counts = Object.entries(drc.counts || {})
+      .map(([name, value]) => `<span>${escapeHtml(name)} ${value}</span>`)
+      .join("");
+    const items = (drc.violations || [])
+      .slice(0, 8)
+      .map((item) => `<li>${escapeHtml(item.type || item.rule)} · ${escapeHtml(item.obj_type || "")} ${escapeHtml(item.explanation || "")}</li>`)
+      .join("");
+    box.className = "";
+    box.innerHTML = `
+      <div><strong>${escapeHtml(drc.state || "unknown")}</strong> · 共 ${drc.total || 0} 条 · PCB ${escapeHtml((drc.pcb || {}).name || "")}</div>
+      <div class="jlc-count">${counts}</div>
+      ${items ? `<ul class="jlc-list">${items}</ul>` : ""}
+      ${drc.total > 8 ? `<div class="muted">仅显示前 8 条，完整结果见 CLI --json。</div>` : ""}
+    `;
+    setStatus(`官方 DRC：${drc.state || "完成"}`, drc.state === "failed" ? "error" : "ok");
+  } catch (error) {
+    box.className = "muted";
+    box.textContent = `官方 DRC 失败：${error.message}`;
+    setStatus("官方 DRC 失败", "error");
+    showToast(error.message, true);
+  } finally {
+    setBusy(button, false);
+  }
+}
+
 function switchTab(name) {
   $$(".nav button").forEach((button) => button.classList.toggle("active", button.dataset.tab === name));
   $$(".tab-panel").forEach((panel) => panel.classList.toggle("hidden", panel.dataset.panel !== name));
@@ -517,6 +552,7 @@ function bindEvents() {
   });
   $("#reportBtn").addEventListener("click", generateReport);
   $("#downloadBtn").addEventListener("click", downloadReport);
+  $("#jlcDrcBtn").addEventListener("click", runJlcDrc);
 }
 
 async function init() {

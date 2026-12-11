@@ -50,6 +50,7 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 
 - **解析**：按 `outer||inner|` 拆分记录，按 `DOCHEAD` 分文档，读取工程索引 `profile` 定位图页/PCB；把原理图与 PCB 按位号合并，解决“原理图封装为 null、封装只在 PCB”这一常见情况。
 - **规则**：15 条稳定编号的规则，覆盖 BOM（BOM001–005）、网络（NET001–004）、工程（PRJ001–006）。规则只做静态检查，不替代 DRC/ERC。
+- **官方 DRC 对照**：`boardlens jlc` 通过本机嘉立创EDA 专业版 CLI，只读打开工程、跑官方 DRC、自动关闭会话；Studio 里把“静态规则 0 条 / 官方 DRC 15 条”并列展示，明确两层检查的边界。
 - **工具**：`boardlens_scan` 快速体检；`boardlens_review` 完整 JSON；`boardlens_diff` 两版工程影响；`boardlens_rules` 查规则含义。
 - **界面**：`boardlens ui` 启动本地 BoardLens Studio，浏览器里完成体检、问题/BOM 查看、改版对比、Agent 对话和报告下载；只监听 `127.0.0.1`。
 - **专家工作流**：5 个子智能体（体检 / 改版评审 / BOM / 网络 / 规则问答），各自独立角色提示词、工具白名单和默认问题；选工作流后 Agent 自动切换角色，服务端拒绝白名单外的工具调用。
@@ -60,6 +61,8 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 
 ![BoardLens Studio 工作流](images/studio-workflows.png)
 
+![BoardLens Studio 官方 DRC 入口](images/studio-jlc.png)
+
 ### 4.3 技术亮点
 
 - **确定性工具 + 模型解释**：BOM、网络、diff 都由代码算，模型不编造数字。
@@ -67,11 +70,11 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 - **改版影响分类**：不是文本 diff，而是按位号/焊盘网络比较，能识别“网络改名但引脚集合不变”。
 - **成本可控**：`max_tokens`、轮数、工具次数、总 token 四道上限；只发摘要，不发整工程。
 - **只读安全**：模型没有写文件工具，不能改工程。
-- **可验证**：5 个案例 + 79 个测试，其中 Agent/HTTP 用脚本化 FakeModel 和本地 OpenAI 兼容 mock 覆盖；Web UI 用本地 HTTP 测试覆盖。
+- **可验证**：5 个案例 + 86 个测试，其中 Agent/HTTP 用脚本化 FakeModel 和本地 OpenAI 兼容 mock 覆盖；Web UI 用本地 HTTP 测试覆盖。
 
 ### 4.4 当前进度
 
-- 已完成：解析器、15 条规则、diff、三种报告、CLI、MCP server、OpenAI 兼容模型客户端（Qwen/DeepSeek/OpenAI/Ollama）、Agent 工具循环、trace、本地 Web 界面 BoardLens Studio、5 个案例、79 个测试、中文 README、规则/Agent/演示/报名文档、GitHub Actions 配置、一键配置启动（`run.cmd` / `start.py`）；GitHub 公开仓库已推送（30+ 个提交）。
+- 已完成：解析器、15 条规则、diff、三种报告、CLI、MCP server、OpenAI 兼容模型客户端（Qwen/DeepSeek/OpenAI/Ollama）、Agent 工具循环、trace、本地 Web 界面 BoardLens Studio、嘉立创官方 DRC 只读桥（`jlc`）、5 个案例、86 个测试、中文 README、规则/Agent/演示/报名文档、GitHub Actions 配置、一键配置启动（`run.cmd` / `start.py`）；GitHub 公开仓库已推送（30+ 个提交）。
 - 待完成：演示视频录制、作品提交；报名立项已提交并通过审核。真实 `qwen-plus` 体检与改版对比均已跑通（3412 / 2870 tokens，trace 见 `docs/agent.md`）；DeepSeek 通过兼容层和 mock 测试验证，真实调用待用户 Key。
 - 后续：规则抑制配置、设计变体、多板按板检查、原理图导线网络追踪。
 
@@ -90,7 +93,7 @@ BoardLens Agent 用模型的 function calling（默认 Qwen，可切换 DeepSeek
 直接读取 .eprj3 文件夹工程：按 outer||inner| 解析记录，按 DOCHEAD 分文档，用工程索引 profile 定位 sch/<schematic>/<sheet>.esch2 与 pcb/<pcb>.epcb2；把原理图与 PCB 按位号合并，解决原理图封装为 null 的问题。工具层同时提供 CLI 与 MCP server，可被 Agent、IDE 或 CI 调用；不需要模型 Key 也能离线跑 scan/review/diff。
 
 4. 预期交付与验证：
-交付可运行 Python 包、CLI、MCP server、本地 Web 界面 BoardLens Studio、5 个可运行案例、79 项自动化测试、中文 README、规则文档和 3 分 30 秒演示视频。用官方 .eprj3 样例做基线（3 图页/1 PCB/12 元件/2 网络/3 行 BOM），再用变异工程验证 BOM004、NET001、NET002 和 R1 改值 diff；真实 qwen-plus 体检与改版对比已跑通（3412/2870 tokens），结果与工具输出一致。
+交付可运行 Python 包、CLI、MCP server、本地 Web 界面 BoardLens Studio、5 个可运行案例、86 项自动化测试、中文 README、规则文档和 3 分 30 秒演示视频。用官方 .eprj3 样例做基线（3 图页/1 PCB/12 元件/2 网络/3 行 BOM），再用变异工程验证 BOM004、NET001、NET002 和 R1 改值 diff；真实 qwen-plus 体检与改版对比已跑通（3412/2870 tokens），结果与工具输出一致。
 ```
 
 ---
@@ -101,7 +104,7 @@ BoardLens Agent 用模型的 function calling（默认 Qwen，可切换 DeepSeek
 | --- | --- | --- |
 | 解析官方 `.eprj3` 样例 | `python -m boardlens scan tests/fixtures/example` 输出 3 图页 / 1 PCB / 12 元件 / 2 网络 | 通过 |
 | 工程体检规则可触发 | 5 个案例覆盖 BOM004、NET001、NET002、diff | 通过（5/5） |
-| 自动化测试 | `python -m unittest discover -s tests -t . -v` | 通过（79 个） |
+| 自动化测试 | `python -m unittest discover -s tests -t . -v` | 通过（86 个） |
 | CLI | `scan` / `review` / `diff` / `mcp` / `agent` / `ui` | 通过（agent 用 mock 模型测试） |
 | 报告格式 | Markdown / HTML / JSON | 通过 |
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` 返回 2 | 通过 |
@@ -153,7 +156,7 @@ git config core.sshCommand
 
 - [x] GitHub 仓库是 **Public**
 - [x] README 是中文，包含安装、运行命令、5 个案例预期结果、目标验收表
-- [ ] `python -m unittest discover -s tests -t .` 在干净 clone 上通过（79 个）
+- [ ] `python -m unittest discover -s tests -t .` 在干净 clone 上通过（86 个）
 - [ ] `python examples/run_cases.py` 输出 5/5
 - [ ] `python -m boardlens ui` 能打开界面并完成一次体检
 - [x] 真实 `qwen-plus` 体检已跑通（2026-12-05，3412 tokens），trace 见 `docs/agent.md`

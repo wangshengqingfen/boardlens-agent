@@ -236,6 +236,16 @@
             <iframe id="reportFrame" class="report-frame" title="报告预览" sandbox="allow-same-origin"></iframe>
             <pre id="reportText" class="summary-pre hidden"></pre>
           </div>
+          <div class="jlc-check">
+            <div class="row between">
+              <div>
+                <h3>嘉立创官方 DRC（只读）</h3>
+                <p class="muted">调用本机嘉立创EDA专业版，对同一工程跑官方 DRC。与上方静态规则对照，不替代官方签核。</p>
+              </div>
+              <button id="jlcDrcBtn" class="ghost">运行官方 DRC</button>
+            </div>
+            <div id="jlcDrcResult" class="muted">尚未运行。</div>
+          </div>
         </div>
       </section>
     </main>
