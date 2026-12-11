@@ -98,6 +98,30 @@ def _has_key(provider: str) -> bool:
     return bool(key_env and os.environ.get(key_env, "").strip())
 
 
+def _choose_provider(default: str) -> str:
+    """没有 Key 时让用户选一次服务商，避免默认被理解成只能用百炼。"""
+    order = ["qwen", "deepseek", "openai", "ollama", "custom"]
+    print("\n选择模型服务商（只影响 Agent 步骤，离线功能不受影响）：", flush=True)
+    for index, name in enumerate(order, start=1):
+        mark = "（默认）" if name == default else ""
+        print(f"  {index}. {PROVIDER_LABELS[name]}{mark}", flush=True)
+    try:
+        raw = input(f"输入序号，直接回车用 {default}：").strip()
+    except (EOFError, KeyboardInterrupt):
+        return default
+    if not raw:
+        return default
+    try:
+        index = int(raw)
+    except ValueError:
+        print("输入不是序号，使用默认服务商。", flush=True)
+        return default
+    if 1 <= index <= len(order):
+        return order[index - 1]
+    print("序号超出范围，使用默认服务商。", flush=True)
+    return default
+
+
 def _prompt_key(provider: str) -> bool:
     label = PROVIDER_LABELS.get(provider, provider)
     if provider == "ollama":
@@ -288,6 +312,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     _configure_stdout()
     args = build_parser().parse_args(argv)
+    requested_provider = args.provider or os.environ.get("BOARDLENS_PROVIDER", "").strip().lower()
     provider = args.provider or _detect_provider()
     os.environ["BOARDLENS_PROVIDER"] = provider
 
@@ -298,6 +323,9 @@ def main(argv: list[str] | None = None) -> int:
     print("=" * 48, flush=True)
 
     if not args.no_agent and not _has_key(provider):
+        if not requested_provider:
+            provider = _choose_provider(provider)
+            os.environ["BOARDLENS_PROVIDER"] = provider
         _prompt_key(provider)
 
     if args.record and not _ffmpeg_path():
