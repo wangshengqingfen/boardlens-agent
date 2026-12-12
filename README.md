@@ -426,7 +426,7 @@ python -m unittest discover -s tests -t . -v
 - Key 只从环境变量读取（`DASHSCOPE_API_KEY` / `DEEPSEEK_API_KEY` / `OPENAI_API_KEY` / `BOARDLENS_API_KEY`）；trace 不记录 Key。
 - 工具层只读；模型没有写文件工具。
 - 免费额度 + 50 元预算足够完成开发与演示；实际计费以百炼控制台为准。
-- 真实 `qwen-plus` 体检已于 2026-12-05 跑通（3412 tokens，1 次工具调用）；改版对比也已跑通（2870 tokens，1 次工具调用，`R1` 空值→`10k`，electrical）；trace 见 `docs/agent.md`。
+- 真实 `qwen-plus` 体检已于 2026-12-05 跑通（3412 tokens，1 次工具调用）；改版对比也已跑通（2870 tokens，1 次工具调用，`R1` 空值→`10k`，electrical）；真实 `deepseek-flash` 体检已于 2026-12-12 在 STM32Ruler 真实工程跑通（5242 tokens，1 次工具调用）；trace 见 `docs/agent.md`。
 
 ---
 
@@ -544,9 +544,10 @@ boardlens/
 | 报告格式 | Markdown / HTML / JSON 三种输出 | 通过 |
 | CI 阻断 | `review --fail-on warning`、`diff --fail-on-change` 返回 2 | 通过 |
 | MCP 接入 | initialize / tools/list / tools/call + stdio 子进程测试 | 通过 |
-| 多服务商兼容 | Qwen 默认；DeepSeek/OpenAI/Ollama/custom 通过环境变量或 `--provider` 切换 | 通过（本地 mock） |
+| 多服务商兼容 | Qwen 默认；DeepSeek/OpenAI/Ollama/custom 通过环境变量或 `--provider` 切换 | 通过（本地 mock + 真实 DeepSeek） |
 | OpenAI HTTP 协议 | 本地 mock：请求体、鉴权、工具调用、HTTP 错误 | 通过 |
 | 真实 `qwen-plus` 调用 | 体检与改版对比均已用真实 Key 跑通（2026-12-05，3412 / 2870 tokens，trace 见 `docs/agent.md`） | 通过 |
+| 真实 `deepseek-flash` 调用 | Studio Agent 对真实 STM32Ruler 工程体检（2026-12-12，5242 tokens，1 次工具，0 错误/1 警告/1 提示） | 通过 |
 | 一键配置与启动 | 双击 `run.cmd`，或 `python start.py --check` 通过 | 通过 |
 | 本地 Web 界面 | `python -m boardlens ui` 打开 Studio，体检/改版/Agent/报告可用 | 通过（API 测试 + 无头浏览器渲染） |
 | 嘉立创官方 DRC | `boardlens jlc --project ...` 只读调用本机专业版，样例 15 条 vs 静态 0 条 | 通过（真实 EDA 实测） |
@@ -570,6 +571,7 @@ boardlens/
 - [x] GitHub 公开仓库（<https://github.com/wangshengqingfen/boardlens-agent>）
 - [x] 真实 `qwen-plus` 体检（2026-12-05，3412 tokens，trace 见 `docs/agent.md`）
 - [x] 真实 `qwen-plus` 改版对比（`old` / `new` 两版工程）
+- [x] 真实 `deepseek-flash` 体检（2026-12-12，真实 STM32Ruler 工程，5242 tokens，1 次工具）
 - [ ] 演示视频（平台不限）
 - [x] README 带话题 `#嘉立创EDA AI生态热身赛`（视频待录制）
 - [x] 从启动起持续 Commit/PR（已推送 30+ 个提交）

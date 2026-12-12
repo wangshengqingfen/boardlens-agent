@@ -221,6 +221,7 @@ python -m boardlens ui --project tests/fixtures/example
 | Agent 循环、非法参数、预算、trace | `python -m unittest tests.test_agent -v` | 通过 |
 | 真实 `qwen-plus` 体检 | `python -m boardlens agent "..." --project tests/fixtures/example --trace out/agent-trace.jsonl` | 通过（2026-12-05，qwen-plus，3412 tokens，1 次工具调用，stop final） |
 | 真实 `qwen-plus` 改版 | 对比 `tests/fixtures/example` 与 `out/demo-v2` | 通过（2026-12-05，qwen-plus，2870 tokens，1 次工具调用，stop final）；复现命令已修正为 `python -m boardlens diff` |
+| 真实 `deepseek-flash` 体检（真实工程） | Studio Agent 页，工程 `work/real-projects/STM32Ruler/STM32Ruler_Demo.eprj3-master` | 通过（2026-12-12，deepseek-flash，5242 tokens，1 次工具调用，stop final；0 错误/1 警告/1 提示） |
 
 真实调用通过后，把下面信息填上（不要写 Key）：
 
@@ -244,6 +245,22 @@ trace：out/agent-trace.jsonl（第 1 次 1186+25，第 2 次 1910+291）
 usage：total_tokens=2870
 trace：out/agent-diff-trace.jsonl
 备注：首次输出把复现命令写成 `--old-project/--new-project`（CLI 不存在这两个参数）；已修 SYSTEM_PROMPT，并在 boardlens_diff 返回值中加 `reproduction` 字段，测试断言 CLI 为 `python -m boardlens diff "<old>" "<new>"`。
+```
+
+### 6.2 真实 DeepSeek 体检（真实工程）
+
+```text
+日期：2026-12-12
+模型：deepseek-flash
+方式：Studio → Agent → 工程体检工作流
+工程：work/real-projects/STM32Ruler/STM32Ruler_Demo.eprj3-master
+结果：通过。1 图页 / 1 PCB / 32 器件 / 49 网络 / BOM 19 行；0 错误 / 1 警告 / 1 提示。
+结论：未发现阻断性问题；唯一警告是 U2（TLV75533PDBVR）焊盘 4 无网络，模型明确标注“需人工对照手册确认”，没有直接断言 NC。
+BOM：正确解释 19 行对应 32 个位号是 device+footprint+value 归并，不是重复或异常；Value 为空显示 `-` 不代表型号差异。
+边界：明确说明只做静态规则检查，未执行 DRC/DFM，不构成生产放行。
+复现：`python -m boardlens scan --project work\real-projects\STM32Ruler\STM32Ruler_Demo.eprj3-master`
+usage：5242 tokens，1 次工具调用，stop final。
+备注：这是 DeepSeek 兼容层的首次真实通过；此前 401 是 Key 本身无效，不是代码问题。
 ```
 
 ---

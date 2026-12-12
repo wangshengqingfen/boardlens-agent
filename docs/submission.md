@@ -12,7 +12,7 @@
 | 项目名称 | **BoardLens Agent（板鉴智能体）** |
 | 参赛赛道 | **AI Agent 赛道** |
 | 项目类型 | 硬件工程审查 Agent / 嘉立创EDA `.eprj3` 解析 / 工具调用 |
-| 使用模型 | 阿里云百炼 **Qwen**（`qwen-plus`，OpenAI 兼容接口，function calling） |
+| 使用模型 | 阿里云百炼 **Qwen**（`qwen-plus`）或 **DeepSeek**（`deepseek-flash`），均为 OpenAI 兼容接口，支持 function calling；演示默认 DeepSeek |
 | GitHub 仓库 | `https://github.com/wangshengqingfen/boardlens-agent` |
 | 演示视频 | `<视频链接>` |
 | 作者 | `<你的名字或昵称>` |
@@ -75,7 +75,7 @@ BoardLens 先做“解析”，再做“规则”，最后做“Agent”：
 ### 4.4 当前进度
 
 - 已完成：解析器、15 条规则、diff、三种报告、CLI、MCP server、OpenAI 兼容模型客户端（Qwen/DeepSeek/OpenAI/Ollama）、Agent 工具循环、trace、本地 Web 界面 BoardLens Studio、嘉立创官方 DRC 只读桥（`jlc`）、5 个案例、87 个测试、中文 README、规则/Agent/演示/报名文档、GitHub Actions 配置、一键配置启动（`run.cmd` / `start.py`）；GitHub 公开仓库已推送（30+ 个提交）。
-- 待完成：演示视频录制、作品提交；报名立项已提交并通过审核。真实 `qwen-plus` 体检与改版对比均已跑通（3412 / 2870 tokens，trace 见 `docs/agent.md`）；DeepSeek 通过兼容层和 mock 测试验证，真实调用待用户 Key。
+- 待完成：演示视频录制、作品提交；报名立项已提交并通过审核。真实 `qwen-plus` 体检与改版对比均已跑通（3412 / 2870 tokens，trace 见 `docs/agent.md`）；真实 `deepseek-flash` 体检已在 STM32Ruler 真实工程跑通（5242 tokens，1 次工具调用）。
 - 后续：规则抑制配置、设计变体、多板按板检查、原理图导线网络追踪。
 
 ### 4.5 报名页「项目目标简述」（2000 字以内，按四段填写）
@@ -93,7 +93,7 @@ BoardLens Agent 用模型的 function calling（默认 Qwen，可切换 DeepSeek
 直接读取 .eprj3 文件夹工程：按 outer||inner| 解析记录，按 DOCHEAD 分文档，用工程索引 profile 定位 sch/<schematic>/<sheet>.esch2 与 pcb/<pcb>.epcb2；把原理图与 PCB 按位号合并，解决原理图封装为 null 的问题。工具层同时提供 CLI 与 MCP server，可被 Agent、IDE 或 CI 调用；不需要模型 Key 也能离线跑 scan/review/diff。
 
 4. 预期交付与验证：
-交付可运行 Python 包、CLI、MCP server、本地 Web 界面 BoardLens Studio、5 个可运行案例、87 项自动化测试、中文 README、规则文档和 3 分 30 秒演示视频。用官方 .eprj3 样例做基线（3 图页/1 PCB/12 元件/2 网络/3 行 BOM），再用变异工程验证 BOM004、NET001、NET002 和 R1 改值 diff；真实 qwen-plus 体检与改版对比已跑通（3412/2870 tokens），结果与工具输出一致。
+交付可运行 Python 包、CLI、MCP server、本地 Web 界面 BoardLens Studio、5 个可运行案例、87 项自动化测试、中文 README、规则文档和 3 分 30 秒演示视频。用官方 .eprj3 样例做基线（3 图页/1 PCB/12 元件/2 网络/3 行 BOM），再用变异工程验证 BOM004、NET001、NET002 和 R1 改值 diff；真实 qwen-plus 体检与改版对比已跑通（3412/2870 tokens），真实 deepseek-flash 体检也已在 STM32Ruler 工程跑通（5242 tokens），结果与工具输出一致。
 ```
 
 ---
@@ -112,6 +112,7 @@ BoardLens Agent 用模型的 function calling（默认 Qwen，可切换 DeepSeek
 | 本地 Web 界面 | `python -m boardlens ui` 启动；体检/改版/Agent/报告 | 通过（HTTP 测试 + 无头浏览器渲染） |
 | Qwen HTTP 协议 | 本地 OpenAI 兼容 mock：请求体、鉴权、工具调用、HTTP 错误 | 通过 |
 | 真实 `qwen-plus` 调用 | 体检与改版对比均已用真实 Key 跑通（2026-12-05，3412 / 2870 tokens，trace 见 `docs/agent.md`） | 通过 |
+| 真实 `deepseek-flash` 调用 | Studio Agent 对真实 STM32Ruler 工程体检（2026-12-12，5242 tokens，1 次工具，0 错误/1 警告/1 提示） | 通过 |
 | GitHub 公开仓库 + 持续提交 | 已推送 Public 仓库（30+ 个提交），后续按周末迭代 | 通过（已推送） |
 | 演示视频 | 录屏：Web UI 体检 → 改版对比 → Agent 工具调用 → 测试 | 待录制 |
 | 报名立项 | 已提交项目名、赛道与目标，审核已通过 | 通过 |
@@ -126,7 +127,7 @@ BoardLens Agent 用模型的 function calling（默认 Qwen，可切换 DeepSeek
    - 赛道：**AI Agent 赛道**
    - 项目简介：复制本文第 3 节
    - 目标/计划：复制第 4.4 节，按页面字数删减
-   - 模型：阿里云百炼 Qwen / `qwen-plus`（如果页面要求填写）
+   - 模型：Qwen `qwen-plus` 或 DeepSeek `deepseek-flash`（如果页面要求填写，以实际提交为准）
 3. 提交后截图保存报名成功页（后续提交作品可能要用）。
 4. GitHub 仓库已创建并推送：<https://github.com/wangshengqingfen/boardlens-agent>（Public）。
 5. 本地 `main` 已跟踪 `origin/main`；当前 remote 使用 SSH：
@@ -160,6 +161,7 @@ git config core.sshCommand
 - [ ] `python examples/run_cases.py` 输出 5/5
 - [ ] `python -m boardlens ui` 能打开界面并完成一次体检
 - [x] 真实 `qwen-plus` 体检已跑通（2026-12-05，3412 tokens），trace 见 `docs/agent.md`
+- [x] 真实 `deepseek-flash` 体检已跑通（2026-12-12，5242 tokens，真实 STM32Ruler 工程）
 - [x] 真实 `qwen-plus` 改版对比已跑通，trace 已保存
 - [ ] 视频里能看到 Agent 调用工具、给出结论，而不只是命令行工具
 - [ ] 没有提交 Key、token、个人隐私信息
@@ -177,10 +179,10 @@ git config core.sshCommand
 A：赛事官网当前可见的《参赛须知》没有年龄/中小学生限制；限制主要是本人嘉立创账号、每人一次、一个项目、一个赛道、嘉立创员工禁赛。建议在群里再确认未成年人领奖/现场领奖是否需要监护人材料。阿里云实名如要求监护人，请家长协助，不要借用他人身份。
 
 **Q：没有大模型 API Key 能先做吗？**
-A：工具层 `scan/review/diff/mcp` 完全不需要 Key；Agent 的代码路径已用脚本化 FakeModel 和本地 HTTP mock 测试。报名后尽快开通百炼免费额度，补真实 `qwen-plus` 验证。
+A：工具层 `scan/review/diff/mcp` 完全不需要 Key；Agent 的代码路径已用脚本化 FakeModel 和本地 HTTP mock 测试。真实 `qwen-plus` 与 `deepseek-flash` 均已跑通，可直接切到 DeepSeek 或 Qwen。
 
 **Q：50 元够吗？**
-A：开发调试 + 录视频通常远低于 50 元；免费额度一般够用。Agent 默认有 1200 max_tokens、6 轮、12 次工具、20 万 token 四道上限。实际以百炼账单为准。
+A：开发调试 + 录视频通常远低于 50 元；免费额度一般够用。Agent 默认有 1200 max_tokens、6 轮、12 次工具、20 万 token 四道上限。实际以服务商账单为准。
 
 **Q：可以用官方样例吗？**  
 A：可以，样例仅作为只读测试 fixture，已在 `NOTICE.md` 标注来源；项目代码、规则和 Agent 是原创实现。
