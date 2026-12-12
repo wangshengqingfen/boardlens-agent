@@ -180,6 +180,8 @@ def classify_sch_component(
     if (
         dev.startswith("drawing-symbol")
         or "title block" in dev
+        or dev.startswith("sheet-symbol")
+        or "sheet-symbol" in dev
         or dev.startswith("frame")
         or "图框" in (name or "")
     ):

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 
-from .model import Issue, Project, SEVERITY_ORDER
+from .model import Component, Issue, Project, SEVERITY_ORDER
 
 
 def _issue(
@@ -40,6 +40,14 @@ def _normalize_net(name: str) -> str:
 
 def _auto_net(name: str) -> bool:
     return bool(re.match(r"^(N\$|NetPad|Net-|Net_|Net\d+)", name or "", re.IGNORECASE))
+
+
+def _looks_like_connector(comp: Component) -> bool:
+    text = f"{comp.designator} {comp.device} {comp.footprint}".lower()
+    return any(
+        key in text
+        for key in ("connector", "type-c", "type c", "usb", "header", "socket", "terminal", "排针", "连接器")
+    )
 
 
 def review_project(project: Project) -> list[Issue]:
@@ -129,14 +137,20 @@ def review_project(project: Project) -> list[Issue]:
     for comp in parts:
         missing = comp.unconnected_pads
         if missing:
+            connector = _looks_like_connector(comp)
+            severity = "info" if connector else "warning"
+            if connector:
+                why = "连接器空脚通常是未使用的可选引脚，需结合连接器定义确认。"
+            else:
+                why = "确认是故意悬空（如 NC/测试点），否则补上连线或网络标签。"
             issues.append(
                 _issue(
                     "NET001",
-                    "warning",
+                    severity,
                     "焊盘未连接",
                     f"{comp.designator} 的焊盘 {', '.join(missing)} 没有分配网络。",
                     refs=[comp.designator],
-                    suggestion="确认是故意悬空（如 NC/测试点），否则补上连线或网络标签。",
+                    suggestion=why,
                 )
             )
 

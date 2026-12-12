@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from boardlens.checks import review_project
-from boardlens.parser import load_project, split_record
+from boardlens.parser import classify_sch_component, load_project, split_record
 from boardlens.report import render_html, render_json, render_markdown, summary_text
 
 from tests.helpers import (
@@ -27,6 +27,10 @@ class ParserTests(unittest.TestCase):
         outer, inner = split_record('{"type":"ATTR","ticket":34,"id":"e536"}|||')
         self.assertEqual(outer["type"], "ATTR")
         self.assertEqual(inner, {})
+
+    def test_sheet_symbol_is_title_block(self) -> None:
+        self.assertEqual(classify_sch_component("", "Sheet-Symbol_A4", "", {}), "title")
+        self.assertEqual(classify_sch_component("", "Drawing-Symbol_A4", "", {}), "title")
 
     def test_official_sample_counts(self) -> None:
         project = load_project(FIXTURE)

@@ -10,6 +10,7 @@ venv/
 .coverage
 htmlcov/
 out/
+work/
 *.log
 .DS_Store
 Thumbs.db

@@ -188,8 +188,8 @@ function renderOverview() {
   $("#statBom").textContent = counts.bom_lines;
   $("#statErrors").textContent = counts.errors;
   $("#statWarnings").textContent = counts.warnings;
-  $("#navIssues").textContent = (data.issues || []).length;
-  $("#navErrors").textContent = counts.errors;
+  $("#navErrors").textContent = (data.issues || []).length;
+  $("#navErrors").className = "pill " + (counts.errors ? "danger" : (counts.warnings ? "warn" : ""));
   $("#navBom").textContent = counts.bom_lines;
 
   const verdict = $("#verdict");
